@@ -1,10 +1,12 @@
 // "What is Flavoured Air?" An illustrated vape to explore by tapping its parts,
 // then the key facts. Assumes the pupil has never seen one.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { VAPE } from '../game/content';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
+import { VapePart, VapeView } from '../scene/VapeView';
+import './vape3d.css';
 
 export function VapeArt({ active, onPart }: { active?: string | null; onPart?: (id: string) => void }) {
   const hot = (id: string) => `vp ${active === id ? 'on' : ''} ${onPart ? 'tap' : ''}`;
@@ -96,7 +98,7 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
       </div>
       <p className="vc-real">🌍 {VAPE.realName}</p>
       <div className="vc-body">
-        <VapeArt active={active} onPart={pick} />
+        <Vape3D active={active as VapePart | null} onPart={pick} />
         <div className="vc-side">
           {!all && (
             <p className="ask">
@@ -129,6 +131,40 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
             {all ? 'Got it' : 'Explore all 4 parts'}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The 3D vape: turn it, tap a part to take it apart and zoom in. */
+function Vape3D({ active, onPart }: { active: VapePart | null; onPart: (id: string) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<VapeView | null>(null);
+  useEffect(() => {
+    if (!host.current) return;
+    const v = new VapeView(host.current);
+    view.current = v;
+    return () => v.dispose();
+  }, []);
+  useEffect(() => {
+    if (view.current) view.current.onPart = (p) => onPart(p);
+  });
+  useEffect(() => {
+    view.current?.setActive(active);
+  }, [active]);
+  return (
+    <div className="vape-3d">
+      <div className="vape-3d-canvas" ref={host} />
+      <div className="vape-3d-actions">
+        <button type="button" className="btn small" onClick={() => view.current?.setApart(true)}>
+          Take apart
+        </button>
+        <button type="button" className="btn small" onClick={() => view.current?.puff()}>
+          Puff
+        </button>
+        <button type="button" className="btn small" onClick={() => view.current?.setActive(null)}>
+          Zoom out
+        </button>
       </div>
     </div>
   );

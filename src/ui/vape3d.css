@@ -1,0 +1,5 @@
+/* The 3D vape in the explainer. */
+.vape-3d { display: grid; gap: 8px; }
+.vape-3d-canvas { position: relative; height: min(46vh, 380px); border-radius: 16px; background: var(--paper-2, #e8efe1); overflow: hidden; }
+.vape-3d-canvas canvas { display: block; }
+.vape-3d-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
