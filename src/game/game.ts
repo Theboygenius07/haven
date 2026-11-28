@@ -4,7 +4,7 @@
 import { KINDS, Kind, PLOTS, TUNE, WALLS, gateZ, plotById } from './config';
 import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
-import { RaidEvent, RaidState, newRaid, raidOver, stepRaid } from './raid';
+import { Defences, RaidEvent, RaidState, newRaid, raidOver, stepRaid, volley } from './raid';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ClinicState, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 
@@ -636,16 +636,29 @@ export class Game {
     this.say('patient');
   }
 
+  private defences(): Defences {
+    const s = this.state;
+    const towers = PLOTS.filter((p) => p.kind === 'tower' && s.buildings[p.id]).map((p) => ({ x: p.x, z: p.z }));
+    const barracks = s.buildings.barracks;
+    return { towers, gateZ: gateZ(s.wall), bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] };
+  }
+  private volleyReady = 0;
+  /** Tap a peddler at night to fire at them. */
+  volley(peddlerId: number) {
+    const s = this.state;
+    if (!s.raid || performance.now() < this.volleyReady) return;
+    this.volleyReady = performance.now() + 350;
+    for (const e of volley(s.raid, this.defences(), peddlerId)) {
+      this.fx.push(e);
+      if (e.type === 'stopped') s.stopped++;
+    }
+    this.changed();
+  }
+
   private stepRaid(dt: number) {
     const s = this.state;
     if (!s.raid) return;
-    const towers = PLOTS.filter((p) => p.kind === 'tower' && s.buildings[p.id]).map((p) => ({ x: p.x, z: p.z }));
-    const barracks = s.buildings.barracks;
-    const ev = stepRaid(
-      s.raid,
-      { towers, gateZ: gateZ(s.wall), bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] },
-      dt,
-    );
+    const ev = stepRaid(s.raid, this.defences(), dt);
     for (const e of ev) {
       this.fx.push(e);
       if (e.type === 'stopped') s.stopped++;

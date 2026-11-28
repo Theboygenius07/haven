@@ -9,8 +9,12 @@ import type { Game } from '../game/game';
 import type { World } from '../scene/World';
 import { sfx } from './sound';
 
+const SHOUTS = ['Free sample!', "Everyone's got one!", 'Just flavoured air!', 'Bubblegum! Mango Ice!', "Don't be left out!", "First one's on us!"];
+
 interface Bubble {
   key: number;
+  /** A citizen, or a VYBE peddler on the road. */
+  peddler?: boolean;
   id: number;
   text: string;
   until: number;
@@ -42,7 +46,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
 
   const add = (id: number, tapped: boolean) => {
     const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 3600 : 2800), tapped };
-    setBubbles((bs) => [...bs.filter((x) => x.id !== id).slice(-2), b]);
+    setBubbles((bs) => [...bs.filter((x) => x.peddler || x.id !== id).slice(-2), b]);
   };
 
   useEffect(() => {
@@ -54,7 +58,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
     const off = world.addFrameListener(() => {
       for (const b of list.current) {
         const el = refs.current.get(b.key);
-        const pos = world.citizenPos(b.id);
+        const pos = b.peddler ? world.peddlerPos(b.id) : world.citizenPos(b.id);
         if (!el) continue;
         if (!pos) {
           el.style.visibility = 'hidden';
@@ -71,6 +75,13 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
       setBubbles((bs) => bs.filter((b) => b.until > now));
       const s = game.state;
       if (s.paused || (s.phase !== 'play' && s.phase !== 'build')) return;
+      const walking = s.raid?.peddlers.filter((p) => p.state === 'walk') ?? [];
+      if (walking.length && Math.random() < 0.8) {
+        const p = walking[Math.floor(Math.random() * walking.length)];
+        const b: Bubble = { key: ++n.current, peddler: true, id: p.id, text: SHOUTS[Math.floor(Math.random() * SHOUTS.length)], until: performance.now() + 2200, tapped: false };
+        setBubbles((bs) => [...bs.slice(-3), b]);
+        return;
+      }
       const ids = world.visibleCitizens();
       if (ids.length && Math.random() < 0.55) add(ids[Math.floor(Math.random() * ids.length)], false);
     }, 2200);
@@ -89,7 +100,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
             if (el) refs.current.set(b.key, el);
             else refs.current.delete(b.key);
           }}
-          className={`bubble ${b.tapped ? 'tapped' : ''}`}
+          className={`bubble ${b.tapped ? 'tapped' : ''} ${b.peddler ? 'vybe' : ''}`}
         >
           {b.tapped && <b>{NAMES[b.id % NAMES.length]}</b>}
           {b.text}

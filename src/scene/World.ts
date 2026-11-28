@@ -57,6 +57,7 @@ export class World {
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
   onPick: (plot: string) => void = () => {};
   onCitizen: (id: number) => void = () => {};
+  onPeddler: (id: number) => void = () => {};
   private goal: { x: number; z: number; dist: number } | null = null;
   /** Called after every frame, for HTML overlays that follow 3D points. */
   private frameFns = new Set<() => void>();
@@ -464,6 +465,10 @@ export class World {
     if (!w || !w.g.visible) return null;
     return [w.x, 1.05, w.z];
   }
+  peddlerPos(id: number): [number, number, number] | null {
+    const v = this.peddlers.get(id);
+    return v && v.gone === 0 ? [v.g.position.x, 1.2, v.g.position.z] : null;
+  }
   visibleCitizens(): number[] {
     return this.walkers.filter((w) => w.g.visible).map((w) => w.id);
   }
@@ -472,6 +477,15 @@ export class World {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
+    const peds = this.raycaster.intersectObjects([...this.peddlers.values()].map((v) => v.g), true);
+    if (peds.length) {
+      let o: THREE.Object3D | null = peds[0].object;
+      while (o && o.userData.peddler === undefined) o = o.parent;
+      if (o) {
+        this.onPeddler(o.userData.peddler as number);
+        return;
+      }
+    }
     const people = this.raycaster.intersectObjects(this.walkers.filter((w) => w.g.visible).map((w) => w.hit), false);
     if (people.length) {
       const w = this.walkers.find((x) => x.hit === people[0].object)!;
@@ -835,6 +849,11 @@ export class World {
       let v = this.peddlers.get(pd.id);
       if (!v) {
         const g = new THREE.Group();
+        g.userData.peddler = pd.id;
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial());
+        hit.position.y = 0.4;
+        hit.visible = false;
+        g.add(hit);
         const person = makePerson({ shirt: PINK, seed: pd.id * 5 });
         const cart = model('town/cart', { w: 0.8, tint: PINK });
         cart.position.set(0, 0, -0.55);
@@ -846,7 +865,7 @@ export class World {
       const [x, z] = roadPoint(pd.s);
       v.g.position.set(x, 0, z);
       v.g.rotation.y = Math.PI;
-      animateWalk(v.g.children[0] as THREE.Group, this.clockT * 10 + pd.id, pd.state === 'walk');
+      animateWalk(v.g.children[1] as THREE.Group, this.clockT * 10 + pd.id, pd.state === 'walk');
       if (pd.state !== 'walk') {
         v.gone += dt;
         v.g.scale.setScalar(Math.max(0.01, 1 - v.gone * 1.6));

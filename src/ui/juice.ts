@@ -46,3 +46,27 @@ export function popText(x: number, y: number, text: string) {
     { duration: 900, easing: 'ease-out' },
   ).onfinish = () => el.remove();
 }
+
+/** A burst of confetti from the top of the screen. */
+export function confetti(n = 46) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const colours = ['#f2b632', '#3f9b4f', '#1d6fd8', '#c8443a', '#ffffff', '#8a63c9'];
+  const w = window.innerWidth;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i');
+    c.className = 'confetti';
+    c.style.background = colours[i % colours.length];
+    c.style.left = `${w / 2 + (Math.random() - 0.5) * w * 0.3}px`;
+    document.body.appendChild(c);
+    const dx = (Math.random() - 0.5) * w * 0.9;
+    const dy = window.innerHeight * (0.6 + Math.random() * 0.4);
+    c.animate(
+      [
+        { transform: 'translate(0, -20px) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx * 0.6}px, ${dy * 0.35}px) rotate(${Math.random() * 360}deg)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(${Math.random() * 900}deg)`, opacity: 0 },
+      ],
+      { duration: 1400 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.4,1)' },
+    ).onfinish = () => c.remove();
+  }
+}

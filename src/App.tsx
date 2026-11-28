@@ -16,6 +16,7 @@ import { renderPortraits, renderThumbs } from './scene/thumbs';
 import { sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
+import { confetti } from './ui/juice';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -54,6 +55,7 @@ export default function App() {
       setFailed(true);
       return;
     }
+    w.onPeddler = (id) => game.volley(id);
     w.onPick = (plot) => {
       sfx('click');
       setSel(plot);
@@ -64,7 +66,9 @@ export default function App() {
       if (e.type === 'arrow') sfx('arrow');
       if (e.type === 'stopped') sfx('poof');
       if (e.type === 'through') sfx('sad');
+      if (e.type === 'built' && e.plot === 'castle') confetti();
       if (e.type === 'quest') {
+        confetti(24);
         sfx('quest');
         setToast(e.text);
         window.setTimeout(() => setToast(null), 2200);
@@ -79,7 +83,10 @@ export default function App() {
   useEffect(() => {
     if (readAloud && s.steward) speak(s.steward.text);
     if (s.steward?.key === 'raid') sfx('horn');
-    if (s.steward?.key === 'clear') sfx('cheer');
+    if (s.steward?.key === 'clear') {
+      sfx('cheer');
+      confetti(90);
+    }
   }, [s.steward?.n, readAloud]);
 
   // Sound can only start after the first tap; every button clicks.
@@ -165,6 +172,12 @@ export default function App() {
           )}
           <Restock game={game} />
           <EndBanner game={game} />
+          {s.raid && (
+            <div className="raid-banner" role="status">
+              <span aria-hidden>🌙</span> Peddlers on the road! <b>Tap them</b> to fire arrows
+              <span className="rb-count">🛡️ {s.stopped} · ☁️ {s.through}</span>
+            </div>
+          )}
           {toast && (
             <div className="toast" role="status">
               <span aria-hidden>⭐</span> Quest complete: {toast}

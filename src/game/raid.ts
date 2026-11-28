@@ -150,6 +150,18 @@ export function stepRaid(r: RaidState, def: Defences, dt: number): RaidEvent[] {
   return ev;
 }
 
+/** The player taps a peddler: the nearest tower fires straight away. */
+export function volley(r: RaidState, def: Defences, peddlerId: number): RaidEvent[] {
+  const ev: RaidEvent[] = [];
+  const p = r.peddlers.find((x) => x.id === peddlerId && x.state === 'walk');
+  if (!p) return ev;
+  const [x, z] = roadPoint(p.s);
+  const from = def.towers.length ? def.towers.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b)) : { x: 0, z: def.gateZ - 1 };
+  ev.push({ type: 'arrow', from: [from.x, from.z], to: [x, z] });
+  hit(p, TUNE.towerDamage[def.bows] * 0.75, ev);
+  return ev;
+}
+
 function hit(p: Peddler, dmg: number, ev: RaidEvent[]): void {
   p.hp -= dmg;
   if (p.hp <= 0 && p.state === 'walk') {
