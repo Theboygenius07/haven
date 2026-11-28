@@ -138,6 +138,11 @@ export function Chronicle({ game }: { game: Game }) {
             )}
             {best !== null && <p className="small">Your best so far: day {best}.</p>}
             <p className="tip">Spotting it sooner is the skill. Can you act earlier next time?</p>
+            {s.clinic.found > 0 && (
+              <p>
+                Healer's House: <b>{s.clinic.helped}</b> helped · causes found first time: <b>{s.clinic.firstTry} of {s.clinic.found}</b>
+              </p>
+            )}
             {s.nights > 0 && (
               <p>
                 Peddlers stopped: <b>{s.stopped}</b> · got through: <b>{s.through}</b>

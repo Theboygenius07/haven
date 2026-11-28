@@ -62,7 +62,7 @@ export const PLOTS: Plot[] = [
   { id: 'tower1', kind: 'tower', x: -2.6, z: 10.4 },
   { id: 'tower2', kind: 'tower', x: 2.6, z: 10.4 },
   { id: 'barracks', kind: 'barracks', x: -5.8, z: 8.2 },
-  { id: 'healer', kind: 'healer', x: -5, z: -8 },
+  { id: 'healer', kind: 'healer', x: -8.6, z: -5.2 },
   { id: 'field', kind: 'field', x: 6.2, z: -7.5 },
   { id: 'square', kind: 'well', x: 0, z: 0.4 },
   { id: 'stall', kind: 'stall', x: 6.6, z: 3.2 },
