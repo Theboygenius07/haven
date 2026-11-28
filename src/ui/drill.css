@@ -1,16 +1,21 @@
 /* The saying-no drill. */
-.drill { width: min(600px, 100%); background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 12px; animation: pop 0.3s ease-out; }
-.drill-who { font-size: 12px; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
-.drill-says { background: #ffe3f2; border-radius: 16px; padding: 12px 16px; font-size: 20px; font-weight: 800; line-height: 1.35; margin: 4px 0 0; }
-.drill-opts { display: grid; gap: 8px; }
-.drill-opt { border: 0; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--edge); padding: 14px 16px; text-align: left; font-weight: 800; font-size: 17px; line-height: 1.35; }
-.drill-opt.best { background: #e3f6e6; outline: 3px solid var(--green); }
-.drill-opt.ok { background: #fff3c4; outline: 3px solid var(--gold); }
-.drill-opt.bad { background: #fde8e6; outline: 3px solid #e46a4f; }
-.drill-score { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--ink-2); }
-.drill-row { display: flex; gap: 8px; }
+.drill { width: min(600px, 100%); background: var(--bg); border-radius: var(--r-xl); padding: var(--s5); display: grid; gap: var(--s3); animation: pop 0.3s ease-out; }
+.drill-score { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); font-weight: 800; color: var(--ink-2); }
+.drill-score > span:last-child { display: flex; align-items: center; gap: var(--s3); }
+.drill-title { display: flex; align-items: center; gap: var(--s2); font-family: var(--display); font-weight: 400; font-size: var(--t-xl); color: var(--ink); }
+.drill-who { font-size: var(--t-xs); font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.drill-says { margin-top: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--vybe-soft); font-size: var(--t-xl); font-weight: 800; line-height: 1.35; }
+.drill-opts { display: grid; gap: var(--s2); }
+.drill-opt { min-height: 52px; padding: var(--s3) var(--s4); border: var(--line-soft); border-radius: var(--r-md); background: var(--surface); text-align: left; font-weight: 800; font-size: var(--t-md); line-height: 1.4; }
+.drill-opt:disabled { opacity: 0.5; }
+.drill-opt.best { background: var(--primary-soft); border-color: var(--primary); opacity: 1; }
+.drill-opt.ok { background: var(--surface-2); border-color: var(--ink-2); opacity: 1; }
+.drill-opt.bad { background: var(--danger-soft); border-color: var(--danger); opacity: 1; }
+.drill-row { display: flex; gap: var(--s2); }
 .drill-row .btn { flex: 1; }
-.drill-cta { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #f1f6e6; border-radius: 14px; padding: 10px 12px; }
-.drill-cta div { display: grid; }
-.drill-cta span { font-size: 13px; font-weight: 700; color: var(--ink-2); }
-.drill-why { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.drill-cta { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--primary-soft); }
+.drill-cta div { display: grid; gap: 2px; }
+.drill-cta b { display: flex; align-items: center; gap: var(--s2); }
+.drill-cta span { font-size: var(--t-sm); font-weight: 700; color: var(--ink-2); line-height: 1.35; }
+.drill-cta .btn { flex: none; }
+.drill-why { margin: 0; font-weight: 700; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }

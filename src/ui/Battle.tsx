@@ -7,6 +7,7 @@ import { REAL } from '../game/content';
 import type { Game } from '../game/game';
 import { Coin } from './Coin';
 import { useGame } from './useGame';
+import { ENEMY_ICON, Icon, Real, TROOP_ICON } from './icons';
 
 const counterFor = (e: Enemy) => (Object.keys(TROOPS) as Troop[]).find((t) => TROOPS[t].beats === e);
 
@@ -19,14 +20,14 @@ export function ScoutReport({ game, onTrain }: { game: Game; onTrain: () => void
   return (
     <div className="scout-report" role="status">
       <div className="sr-head">
-        <span aria-hidden>🔭</span> <b>Scouts report: the Cloud Legion attacks {inHours <= 1 ? 'any moment' : `in ${inHours} hours`}</b>
+        <Icon name="eye" size={18} /> <b>Scouts report: the Cloud Legion attacks {inHours <= 1 ? 'any moment' : `in ${inHours} hours`}</b>
       </div>
       <div className="sr-row">
         {(Object.keys(wave) as Enemy[]).map((e) => {
           const t = counterFor(e);
           return (
-            <span key={e} className="sr-chip" title={ENEMIES[e].blurb}>
-              {ENEMIES[e].icon} ×{wave[e]} <small>beaten by {t ? TROOPS[t].icon : '🗼'}</small>
+            <span key={e} className="sr-chip" title={ENEMIES[e].blurb} aria-label={`${wave[e]} ${ENEMIES[e].name}, beaten by ${t ? TROOPS[t].name : 'Watchtower'}s`}>
+              <Icon name={ENEMY_ICON[e]} size={18} /> ×{wave[e]} <small>beaten by</small> <Icon name={TROOP_ICON[t ?? 'tower']} size={16} />
             </span>
           );
         })}
@@ -35,7 +36,7 @@ export function ScoutReport({ game, onTrain }: { game: Game; onTrain: () => void
         <p className="sr-warn">{game.state.buildings.barracks ? 'You have no soldiers! Train some now.' : 'You have no army! Build a Barracks first.'}</p>
       ) : null}
       <button className="btn primary small" onClick={onTrain}>
-        {game.state.buildings.barracks ? 'Train your army' : 'Build a Barracks'}
+        <Icon name="sword" size={18} /> {game.state.buildings.barracks ? 'Train your army' : 'Build a Barracks'}
       </button>
     </div>
   );
@@ -50,14 +51,14 @@ export function BattleBanner({ game }: { game: Game }) {
   const ours = b.units.filter((u) => u.ours && u.state !== 'ko').length;
   return (
     <div className="battle-banner" role="status">
-      <b>⚔️ The Cloud Legion attacks!</b>
+      <b><Icon name="sword" size={20} /> The Cloud Legion attacks!</b>
       <span>
-        🩷 {theirs} left · 🛡️ {ours} fighting
+        <Icon name="cloud" size={18} /> {theirs} left · <Icon name="shield" size={18} /> {ours} fighting
       </span>
       <span className="gate-hp" aria-label={`Gate ${Math.round(b.gateHp)} of ${b.gateMax}`}>
-        🚪 <i style={{ width: `${(b.gateHp / b.gateMax) * 100}%` }} />
+        <Icon name="gate" size={18} /> <i style={{ width: `${(b.gateHp / b.gateMax) * 100}%` }} />
       </span>
-      <small>🌍 {REAL.peddlers}</small>
+      <small><Real /> {REAL.peddlers}</small>
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function MeetEnemy({ game }: { game: Game }) {
       <div className="meet" role="dialog" aria-label={`New enemy: ${d.name}`}>
         <div className="who">New enemy</div>
         <div className="meet-icon" aria-hidden>
-          {d.icon}
+          <Icon name={ENEMY_ICON[e]} size={64} />
         </div>
         <h2>{d.name}</h2>
         <p className="meet-blurb">{d.blurb}</p>
@@ -83,7 +84,7 @@ export function MeetEnemy({ game }: { game: Game }) {
           <p>{d.tactic}</p>
         </div>
         <div className="meet-beat">
-          <b>Beaten by {t ? `${TROOPS[t].icon} ${TROOPS[t].name}s` : '🗼 Watchtowers'}</b>
+          <b>Beaten by <Icon name={TROOP_ICON[t ?? 'tower']} size={16} /> {t ? `${TROOPS[t].name}s` : 'Watchtowers'}</b>
           <p>{t ? `Real-life skill: ${TROOPS[t].skill}` : 'Real-life skill: spotting adverts for what they are.'}</p>
         </div>
         <button className="btn primary big" onClick={() => game.closeMeet()}>
@@ -105,7 +106,7 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
       <div className="report" role="dialog" aria-label="Battle report">
         <div className="report-top">
           <span className="report-icon" aria-hidden>
-            {r.held ? '🏆' : '🌫️'}
+            <Icon name={r.held ? 'trophy' : 'cloud'} size={44} />
           </span>
           <div className="panel-title">
             <div className="who">Battle report</div>
@@ -114,14 +115,14 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
         </div>
         <div className="report-stats">
           <span>
-            🩷 <b>{r.defeated}</b> defeated
+            <Icon name="cloud" size={18} /> <b>{r.defeated}</b> defeated
           </span>
           <span>
             <Coin /> <b>+{r.loot}</b> loot
           </span>
           {lost.length > 0 && (
             <span>
-              😵 {lost.map((k) => `${r.lost[k]} ${TROOPS[k].icon}`).join(' ')} knocked out
+              {lost.map((k) => `${r.lost[k]} ${TROOPS[k].name}${r.lost[k] > 1 ? 's' : ''}`).join(', ')} knocked out
             </span>
           )}
         </div>
@@ -129,9 +130,9 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
           <div className="lessons">
             {r.lessons.map((l) => (
               <div key={l.enemy} className="lesson">
-                <span aria-hidden>{ENEMIES[l.enemy].icon}</span>
+                <Icon name={ENEMY_ICON[l.enemy]} size={26} />
                 <p>
-                  <b>{ENEMIES[l.enemy].name}s got through.</b> {l.troop === 'tower' ? 'More 🗼 watchtowers stop them.' : `Train more ${TROOPS[l.troop].icon} ${TROOPS[l.troop].name}s.`}{' '}
+                  <b>{ENEMIES[l.enemy].name}s got through.</b> {l.troop === 'tower' ? 'More watchtowers stop them.' : `Train more ${TROOPS[l.troop].name}s.`}{' '}
                   <span className="real-skill">Real life: {l.troop === 'tower' ? 'spotting adverts for what they are.' : TROOPS[l.troop].skill}</span>
                 </p>
               </div>
@@ -148,7 +149,7 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
               onInspect();
             }}
           >
-            Check the {s.crates} crate{s.crates === 1 ? '' : 's'} your army captured
+            <Icon name="search" size={20} /> Check the {s.crates} crate{s.crates === 1 ? '' : 's'} your army captured
           </button>
         ) : (
           <button className="btn primary big" onClick={() => game.closeReport()}>

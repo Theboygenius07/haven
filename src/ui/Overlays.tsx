@@ -11,6 +11,7 @@ import { useGame } from './useGame';
 import { BIcon } from './BIcon';
 import { flyCoins } from './juice';
 import { sfx } from './sound';
+import { Icon } from './icons';
 
 interface Item {
   key: string;
@@ -79,12 +80,12 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
       ))}
       {waiting > 0 && (
         <button ref={set('patients')} className="patient-badge" onClick={() => onPick('healer')} aria-label={`${waiting} patients waiting`}>
-          {due ? '❗' : '🩺'} <b>{waiting}</b>
+          <Icon name={due ? 'alert' : 'medic'} /> <b>{waiting}</b>
         </button>
       )}
       {quest?.plot && (
         <div ref={set('arrow')} className="quest-arrow" aria-hidden>
-          👇
+          <Icon name="arrowDown" size={40} />
         </div>
       )}
     </div>

@@ -26,6 +26,7 @@ import { setMusic } from './ui/music';
 import { Setup } from './ui/Setup';
 import { Abilities } from './ui/Abilities';
 import { confetti, popText } from './ui/juice';
+import { Icon } from './ui/icons';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -260,13 +261,13 @@ export default function App() {
                   <Boosts game={game} />
                   {s.phase === 'play' && s.dep.active && (
                     <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
-                      <span aria-hidden>📊</span>
+                      <Icon name="chart" size={26} />
                       <b>Report</b>
                     </button>
                   )}
                   {s.phase === 'play' && (
                     <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
-                      <span aria-hidden>🛒</span>
+                      <Icon name="bag" size={30} />
                       <b>Shop</b>
                     </button>
                   )}
@@ -289,7 +290,7 @@ export default function App() {
             {!modal && s.paused && <div className="paused">Paused</div>}
             {toast && (
               <div className="toast" role="status">
-                <span aria-hidden>⭐</span> Quest complete: {toast}
+                <Icon name="star" size={18} /> Quest complete: {toast}
               </div>
             )}
             {!modal && <BattleBanner game={game} />}

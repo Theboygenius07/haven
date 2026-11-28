@@ -11,14 +11,14 @@ import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
-import { Icon } from './Icon';
+import { Icon } from './icons';
 
 const STEPS = [
-  { icon: '🌬️', text: 'Breathed in. The vapour goes deep into the lungs.' },
-  { icon: '🩸', text: 'Nicotine passes into the blood.' },
-  { icon: '⚡', text: 'It reaches the brain in seconds.' },
-  { icon: '✨', text: 'Nicotine makes the brain release dopamine. That is the buzz.' },
-  { icon: '🕳️', text: 'It fades fast, and the brain wants another. That is a craving.' },
+  { text: 'Breathed in. The vapour goes deep into the lungs.' },
+  { text: 'Nicotine passes into the blood.' },
+  { text: 'It reaches the brain in seconds.' },
+  { text: 'Nicotine makes the brain release dopamine. That is the buzz.' },
+  { text: 'It fades fast, and the brain wants another. That is a craving.' },
 ];
 
 const BRAM_SAYS = ['Probably just a cold, ruler. Nothing to do with the clouds.', "They're fine. Everyone's a bit tired this week.", 'Honestly, ruler, they just need a nap.'];
@@ -107,7 +107,7 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
       <div className="exam" role="dialog" aria-label={`Examine ${p.name}`}>
         <div className="exam-h">
           <div className="exam-who">
-            {healer ? <img className="exam-face-img" src={healer} alt="" /> : <span className="exam-face">🧑‍⚕️</span>}
+            {healer ? <img className="exam-face-img" src={healer} alt="" /> : <span className="exam-face"><Icon name="medic" size={36} /></span>}
             <div>
               <div className="who">Healer's House</div>
               <h2>{p.name}</h2>
@@ -122,7 +122,7 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
           </div>
           {canSpeak() && (
             <button className="icon-btn small" onClick={read} aria-label="Read aloud">
-              <Icon name="speaker" />
+              <Icon name="speak" />
             </button>
           )}
           <button className="icon-btn small" onClick={onClose} aria-label="Close">
@@ -136,7 +136,7 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
             {stage === 'find' && <div className="xray-tag">X-RAY · tap an organ</div>}
             {stage === 'watch' && step >= 0 && (
               <div className="caption" key={step}>
-                <span aria-hidden>{STEPS[step].icon}</span> {STEPS[step].text}
+                <span className="step-n">{step + 1}</span> {STEPS[step].text}
                 {step === 3 && tol > 0.2 && <div className="cap-sub">Regular use makes the brain build extra nicotine receptors. The same cloud lights up a smaller share, so it feels like less.</div>}
               </div>
             )}
@@ -153,7 +153,7 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
                 </div>
                 <p className="ask">{p.name} doesn't look ill. Let's look inside.</p>
                 <button className="btn primary big xray-btn" onClick={scan}>
-                  🩻 X-ray scan
+                  <Icon name="eye" /> X-ray scan
                 </button>
               </>
             )}
@@ -193,7 +193,7 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
               <ol className="steps">
                 {STEPS.map((st, i) => (
                   <li key={st.text} className={i <= step ? 'on' : ''}>
-                    <span aria-hidden>{st.icon}</span> {st.text}
+                    <span className="step-n">{i + 1}</span> {st.text}
                   </li>
                 ))}
               </ol>

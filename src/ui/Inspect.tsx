@@ -7,6 +7,7 @@ import { RULES, WARNING_TEXT, crateAt } from '../game/inspect';
 import { sfx } from './sound';
 import { useGame } from './useGame';
 import './inspect.css';
+import { Icon, Real } from './icons';
 
 export function Inspect({ game, onClose }: { game: Game; onClose: () => void }) {
   const s = useGame(game);
@@ -24,10 +25,10 @@ export function Inspect({ game, onClose }: { game: Game; onClose: () => void }) 
     <div className="modal-wrap">
       <div className="inspect" role="dialog" aria-label="Spot the illegal vape">
         <div className="ins-head">
-          <h2>🔍 Spot the illegal vape</h2>
+          <h2><Icon name="search" size={26} /> Spot the illegal vape</h2>
           <span className="who">{s.crates} crate{s.crates === 1 ? '' : 's'} left</span>
           <button className="icon-btn small" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         {s.inspected.done === 0 && !result && (
@@ -56,10 +57,10 @@ export function Inspect({ game, onClose }: { game: Game; onClose: () => void }) 
             {!result ? (
               <div className="ins-actions">
                 <button className="btn primary" onClick={() => call(false)}>
-                  ✅ Legal
+                  <Icon name="check" size={20} /> Legal
                 </button>
                 <button className="btn danger" onClick={() => call(true)}>
-                  🚫 Illegal
+                  <Icon name="ban" size={20} /> Illegal
                 </button>
               </div>
             ) : (
@@ -81,7 +82,7 @@ export function Inspect({ game, onClose }: { game: Game; onClose: () => void }) 
             )}
           </div>
         </div>
-        <p className="ins-note">🌍 Illegal vapes seized in the UK have had more nicotine than allowed, and some contained metals like lead. Even legal vapes can't be sold to under-18s.</p>
+        <p className="ins-note real"><Real /> Illegal vapes seized in the UK have had more nicotine than allowed, and some contained metals like lead. Even legal vapes can't be sold to under-18s.</p>
       </div>
     </div>
   );

@@ -1,16 +1,16 @@
 /* Setting up your kingdom: name, colour and crest. */
-.setup { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(43, 34, 51, 0.35); z-index: 30; }
-.setup-card { width: min(520px, 100%); background: var(--paper); border: 1px solid var(--edge); border-radius: 22px; padding: 22px; display: grid; gap: 16px; animation: pop 0.3s ease-out; }
+.setup { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--scrim); z-index: 30; }
+.setup-card { width: min(520px, 100%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6); box-shadow: var(--sh-modal); display: grid; gap: 16px; animation: pop 0.3s ease-out; }
 .setup-card h2 { margin: 0; font-size: 30px; text-align: center; }
 .setup-preview { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .setup-preview b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 26px; }
 .field { display: grid; gap: 6px; }
 .field > span { font-weight: 800; font-size: 15px; }
 .field small { color: var(--ink-2); font-weight: 700; }
-.field input[type='text'] { font: inherit; font-size: 18px; font-weight: 800; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--edge); background: #fff; color: var(--ink); }
-.field input[type='text']:focus { outline: 3px solid #1f6feb; outline-offset: 1px; }
+.field input[type='text'] { font: inherit; font-size: 18px; font-weight: 800; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.field input[type='text']:focus { outline: 3px solid var(--primary); outline-offset: 1px; }
 .swatches, .crests { display: flex; gap: 10px; flex-wrap: wrap; }
-.swatch { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; outline: 2px solid var(--edge); cursor: pointer; }
+.swatch { width: 48px; height: 48px; border-radius: 50%; border: 1px solid #fff; outline: 2px solid var(--line); cursor: pointer; }
 .swatch.on { outline: 4px solid var(--ink); }
-.crest-btn { border: 2px solid var(--edge); background: #fff; border-radius: 14px; padding: 4px; cursor: pointer; }
-.crest-btn.on { border-color: var(--ink); background: var(--paper-2); }
+.crest-btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-md); padding: 4px; cursor: pointer; }
+.crest-btn.on { border-color: var(--ink); background: var(--surface-2); }

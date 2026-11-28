@@ -7,23 +7,13 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { VapePart, VapeView } from '../scene/VapeView';
 import './vape3d.css';
-import { Icon } from './Icon';
+import { EmojiIcon, Icon, Real } from './icons';
 
 export function VapeArt({ active, onPart }: { active?: string | null; onPart?: (id: string) => void }) {
   const hot = (id: string) => `vp ${active === id ? 'on' : ''} ${onPart ? 'tap' : ''}`;
   const tap = (id: string) => () => onPart?.(id);
   return (
     <svg className="vape-art" viewBox="0 0 220 400" role="img" aria-label="A vape and its parts">
-      <defs>
-        <linearGradient id="body" x1="0" x2="1">
-          <stop offset="0" stopColor="#ff9ad5" />
-          <stop offset="1" stopColor="#d9479f" />
-        </linearGradient>
-        <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffd1ec" />
-          <stop offset="1" stopColor="#ff7ac8" />
-        </linearGradient>
-      </defs>
       {/* vapour */}
       <g className="vapour">
         <circle cx="110" cy="26" r="12" />
@@ -32,27 +22,27 @@ export function VapeArt({ active, onPart }: { active?: string | null; onPart?: (
       </g>
       {/* mouthpiece */}
       <g className={hot('mouth')} onClick={tap('mouth')}>
-        <rect x="88" y="40" width="44" height="46" rx="12" fill="#2b2233" />
-        <rect x="102" y="44" width="16" height="8" rx="4" fill="#5a4d63" />
+        <rect x="88" y="40" width="44" height="46" rx="12" fill="#1D2A20" />
+        <rect x="102" y="44" width="16" height="8" rx="4" fill="#5A6B5D" />
       </g>
       {/* tank */}
       <g className={hot('tank')} onClick={tap('tank')}>
-        <rect x="66" y="84" width="88" height="120" rx="14" fill="#fff" stroke="#2b2233" strokeWidth="5" />
-        <rect x="74" y="120" width="72" height="76" rx="8" fill="url(#liquid)" />
-        <circle cx="92" cy="150" r="4" fill="#fff" opacity=".8" />
-        <circle cx="120" cy="170" r="3" fill="#fff" opacity=".8" />
-        <circle cx="132" cy="140" r="2.5" fill="#fff" opacity=".8" />
+        <rect x="66" y="84" width="88" height="120" rx="14" fill="#FFFFFF" stroke="#1D2A20" strokeWidth="5" />
+        <rect x="74" y="120" width="72" height="76" rx="8" fill="#F8E1EE" />
+        <circle cx="92" cy="150" r="4" fill="#FFFFFF" opacity=".8" />
+        <circle cx="120" cy="170" r="3" fill="#FFFFFF" opacity=".8" />
+        <circle cx="132" cy="140" r="2.5" fill="#FFFFFF" opacity=".8" />
       </g>
       {/* coil */}
       <g className={hot('coil')} onClick={tap('coil')}>
-        <rect x="66" y="204" width="88" height="34" rx="6" fill="#5a4d63" />
-        <path d="M78 221 l8 -8 l8 16 l8 -16 l8 16 l8 -16 l8 16 l8 -16 l8 8" fill="none" stroke="#ffb03a" strokeWidth="4" strokeLinejoin="round" />
+        <rect x="66" y="204" width="88" height="34" rx="6" fill="#5A6B5D" />
+        <path d="M78 221 l8 -8 l8 16 l8 -16 l8 16 l8 -16 l8 16 l8 -16 l8 8" fill="none" stroke="#B9483B" strokeWidth="4" strokeLinejoin="round" />
       </g>
       {/* battery */}
       <g className={hot('battery')} onClick={tap('battery')}>
-        <rect x="60" y="236" width="100" height="140" rx="22" fill="url(#body)" stroke="#2b2233" strokeWidth="5" />
-        <text x="110" y="300" textAnchor="middle" fill="#fff" fontFamily="Lilita One, sans-serif" fontSize="26">VYBE</text>
-        <circle cx="110" cy="342" r="8" fill="#7cf3ff" className="led" />
+        <rect x="60" y="236" width="100" height="140" rx="22" fill="#D9479F" stroke="#1D2A20" strokeWidth="5" />
+        <text x="110" y="300" textAnchor="middle" fill="#FFFFFF" fontFamily="Lilita One, sans-serif" fontSize="26">VYBE</text>
+        <circle cx="110" cy="342" r="8" fill="#DCEEDF" className="led" />
       </g>
       {/* numbered hotspots */}
       {[
@@ -93,11 +83,11 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
         </div>
         {canSpeak() && (
           <button className="icon-btn small" onClick={() => speak([VAPE.realName, ...(part ? [part.label, part.text] : [])])} aria-label="Read aloud">
-            <Icon name="speaker" />
+            <Icon name="speak" />
           </button>
         )}
       </div>
-      <p className="real vc-real">🌍 {VAPE.realName}</p>
+      <p className="real vc-real"><Real /> {VAPE.realName}</p>
       <div className="vc-body">
         <Vape3D active={active as VapePart | null} onPart={pick} />
         <div className="vc-side">
@@ -123,7 +113,7 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
             <ul className="vc-facts">
               {VAPE.facts.map((f) => (
                 <li key={f.text}>
-                  <span aria-hidden>{f.icon}</span> {f.text}
+                  <EmojiIcon emoji={f.icon} size={18} /> {f.text}
                 </li>
               ))}
             </ul>

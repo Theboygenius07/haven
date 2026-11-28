@@ -9,6 +9,7 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
 import './drill.css';
+import { Icon } from './icons';
 
 export function Drill({ game, onClose }: { game: Game; onClose: () => void }) {
   const s = useGame(game);
@@ -34,12 +35,12 @@ export function Drill({ game, onClose }: { game: Game; onClose: () => void }) {
     <div className="modal-wrap">
       <div className="drill" role="dialog" aria-label="Saying-no drill">
         <div className="drill-score">
-          <span>🗣️ Saying-no drill</span>
+          <span className="drill-title"><Icon name="speech" size={18} /> Saying-no drill</span>
           <span>
             Great answers: {s.drills.best}
             {canSpeak() && (
               <button className="icon-btn small" onClick={() => speak([card.who, card.says, ...card.options.map((x) => x.text)])} aria-label="Read aloud">
-                🔊
+                <Icon name="speak" />
               </button>
             )}
           </span>
@@ -58,7 +59,7 @@ export function Drill({ game, onClose }: { game: Game; onClose: () => void }) {
         </div>
         {o && (
           <p className={`fb ${o.score === 2 ? 'ok' : 'no'}`}>
-            {o.score === 2 ? '💪 Great answer. ' : o.score === 1 ? '🙂 Okay. ' : '😬 Careful. '}
+            <Icon name={o.score === 2 ? 'check' : o.score === 1 ? 'mood2' : 'alert'} size={18} /> {o.score === 2 ? 'Great answer. ' : o.score === 1 ? 'Okay. ' : 'Careful. '}
             {o.why}
             {trained && ' A new Spear guard joins your army!'}
           </p>
@@ -83,7 +84,7 @@ export function DrillButton({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="drill-cta">
       <div>
-        <b>🗣️ Saying-no drill</b>
+        <b><Icon name="speech" size={18} /> Saying-no drill</b>
         <span>Practise saying no. Great answers train a free Spear guard.</span>
       </div>
       <button className="btn primary small" onClick={onOpen}>

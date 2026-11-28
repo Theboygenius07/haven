@@ -10,7 +10,7 @@ import { Coin } from './Coin';
 import { sfx } from './sound';
 import { useGame } from './useGame';
 import { Army } from './Army';
-import { Icon } from './Icon';
+import { BOOST_ICON, Icon, type IconName } from './icons';
 
 const BUILDABLE: Kind[] = ['house', 'farm', 'market', 'tower', 'barracks', 'healer', 'field'];
 type Tab = 'build' | 'army' | 'power' | 'healer';
@@ -35,13 +35,14 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
         <div className="tabs" role="tablist">
           {(
             [
-              ['build', '🏗️ Build'],
-              ['army', '⚔️ Army'],
-              ['power', '⚡ Power-ups'],
-              ['healer', "💚 Healer's shelf"],
-            ] as [Tab, string][]
-          ).map(([id, label]) => (
+              ['build', 'hammer', 'Build'],
+              ['army', 'sword', 'Army'],
+              ['power', 'bolt', 'Power-ups'],
+              ['healer', 'heart', "Healer's shelf"],
+            ] as [Tab, IconName, string][]
+          ).map(([id, icon, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>
+              <Icon name={icon} size={20} />
               {label}
             </button>
           ))}
@@ -91,7 +92,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
               return (
                 <div key={b.id} className={`item ${active ? 'active' : ''}`}>
                   <span className="item-icon" aria-hidden>
-                    {b.icon}
+                    <Icon name={BOOST_ICON[b.id] ?? 'bolt'} size={44} />
                   </span>
                   <b>{b.name}</b>
                   <p>{b.desc}</p>
@@ -123,7 +124,7 @@ export function Boosts({ game }: { game: Game }) {
         const b = BOOSTS.find((x) => x.id === a.id)!;
         return (
           <span key={a.id} className="boost" title={b.desc}>
-            {b.icon} {Math.ceil(a.until - s.hour)}h
+            <Icon name={BOOST_ICON[b.id] ?? 'bolt'} size={18} /> {Math.ceil(a.until - s.hour)}h
           </span>
         );
       })}
@@ -138,7 +139,7 @@ function Expand({ game }: { game: Game }) {
   return (
     <div className="item expand">
       <span className="item-icon" aria-hidden>
-        🪵
+        <Icon name="fence" size={44} />
       </span>
       <b>Expand your land</b>
       <p>Move your wooden walls out. More room for houses, farms and markets.</p>

@@ -3,11 +3,11 @@
 import { Coin } from './Coin';
 import type { Game } from '../game/game';
 import { clock, day, isNight } from '../game/game';
-import { moodFace, useGame } from './useGame';
+import { useGame } from './useGame';
 import { canSpeak, speak } from './speech';
 import { BIcon } from './BIcon';
 import { plotById } from '../game/config';
-import { Icon } from './Icon';
+import { Icon, moodIcon } from './icons';
 import { portrait } from '../scene/thumbs';
 import { AudioSettings } from './AudioSettings';
 import { Crest } from './Crest';
@@ -36,16 +36,16 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
           <b>{Math.floor(s.coins)}</b>
         </div>
         <div className="pill" aria-label={`Day ${day(s.hour)}`}>
-          <span aria-hidden>{s.phase === 'play' && isNight(s.hour) ? '🌙' : '☀️'}</span>
+          <Icon name={s.phase === 'play' && isNight(s.hour) ? 'moon' : 'sun'} />
           <b>Day {day(s.hour)}</b>
           {time && <span className="muted">{time}</span>}
         </div>
         <div className={`pill mood ${mood < 35 ? 'low' : mood < 60 ? 'mid' : ''}`} aria-label={`Mood ${Math.round(mood)} out of 100`} title="How your people feel">
-          <span aria-hidden>{moodFace(mood)}</span>
+          <Icon name={moodIcon(mood)} />
           <span className="bar"><i style={{ width: `${mood}%` }} /></span>
         </div>
         <div className={`pill work ${work < 0.85 ? 'low' : ''}`} title="How hard your people are working" aria-label={`Work rate ${Math.round(work * 100)} percent`}>
-          <span aria-hidden>⚒️</span>
+          <Icon name="hammer" />
           <b>{Math.round(work * 100)}%</b>
           {work < 0.85 && <span className="down" aria-hidden>▼</span>}
         </div>
@@ -59,7 +59,7 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
         <AudioSettings />
         {canSpeak() && (
           <button className={`icon-btn ${readAloud ? 'on' : ''}`} onClick={onReadAloud} aria-pressed={readAloud} aria-label="Read aloud">
-            <Icon name="speaker" />
+            <Icon name="speak" />
           </button>
         )}
         {s.phase === 'play' && (
@@ -88,7 +88,7 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
           <div className="q-head">Season goal</div>
           {stars.map((st) => (
             <div key={st.label} className={`star-row ${st.done ? 'done' : ''}`}>
-              <span className="star" aria-label={st.done ? 'Star earned' : 'No star yet'}>★</span>
+              <span className="star" aria-label={st.done ? 'Star earned' : 'No star yet'}><Icon name="star" size={16} /></span>
               <span>{st.label}</span>
               {st.progress && <small>{st.progress}</small>}
             </div>
@@ -109,7 +109,7 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
             return (
               <li key={q.id} className={done ? 'done' : q.id === current?.id ? 'now' : ''}>
                 <button onClick={() => q.plot && onFocus(q.plot)} disabled={!q.plot} aria-label={`${done ? 'Done: ' : ''}${q.text}`}>
-                  <span className="q-check" aria-hidden>{done ? '✓' : ''}</span>
+                  <span className="q-check" aria-hidden>{done && <Icon name="check" size={14} />}</span>
                   <span>{q.text}</span>
                 </button>
               </li>
@@ -127,14 +127,14 @@ export function Steward({ game }: { game: Game }) {
   const face = portrait('bram');
   return (
     <div className="steward" key={s.steward.n} role="status">
-      <div className="portrait">{face ? <img src={face} alt="" /> : <span aria-hidden>🧔</span>}</div>
+      <div className="portrait">{face ? <img src={face} alt="" /> : <Icon name="person" size={28} />}</div>
       <div className="say">
         <div className="who">Bram, your steward</div>
         <p>{s.steward.text}</p>
       </div>
       {canSpeak() && (
         <button className="icon-btn small" onClick={() => speak(s.steward!.text)} aria-label="Read aloud">
-          <Icon name="speaker" />
+          <Icon name="speak" />
         </button>
       )}
     </div>
@@ -147,7 +147,7 @@ export function EndBanner({ game }: { game: Game }) {
   const clear = s.ending === 'clear';
   return (
     <div className="end-banner" role="dialog" aria-label="The story ends">
-      <div className="eb-icon" aria-hidden>{clear ? '🌤️' : '📜'}</div>
+      <div className="eb-icon"><Icon name={clear ? 'sun' : 'scroll'} size={44} /></div>
       <h2>{clear ? 'Clear skies over Haven' : `Day ${day(s.hour)}: the story so far`}</h2>
       <p>{clear ? 'Your people are back to their old selves.' : 'Let\'s look at what happened to your kingdom.'}</p>
       <button className="btn primary" onClick={() => game.finish()}>

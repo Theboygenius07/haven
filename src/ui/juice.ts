@@ -50,7 +50,7 @@ export function popText(x: number, y: number, text: string, className = 'pop-tex
 /** A burst of confetti from the top of the screen. */
 export function confetti(n = 46) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  const colours = ['#f2b632', '#3f9b4f', '#1d6fd8', '#c8443a', '#ffffff', '#8a63c9'];
+  const colours = ['#D9A02B', '#2E7D4F', '#DCEEDF', '#24653F', '#FFFFFF', '#E8EFE1'];
   const w = window.innerWidth;
   for (let i = 0; i < n; i++) {
     const c = document.createElement('i');

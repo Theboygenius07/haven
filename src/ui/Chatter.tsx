@@ -9,6 +9,7 @@ import { CHATTER } from '../game/content';
 import type { Game } from '../game/game';
 import type { World } from '../scene/World';
 import { sfx } from './sound';
+import { Icon } from './icons';
 
 /** What each side shouts in battle: VYBE's tactics, and the skills that beat them. */
 const SHOUTS: Partial<Record<UnitKind, string[]>> = {
@@ -125,7 +126,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
                 setBubbles((bs) => bs.filter((x) => x.key !== b.key));
               }}
             >
-              🩺 Send to the Healer
+              <Icon name="medic" size={16} /> Send to the Healer
             </button>
           )}
         </div>

@@ -8,7 +8,7 @@ import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
-import { Icon } from './Icon';
+import { Icon } from './icons';
 
 export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: number; onClose: () => void }) {
   const s = useGame(game);
@@ -39,7 +39,7 @@ export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: n
           </div>
           {canSpeak() && (
             <button className="icon-btn small" onClick={() => speak([card.says, ...card.options.map((o) => o.text)])} aria-label="Read aloud">
-              <Icon name="speaker" />
+              <Icon name="speak" />
             </button>
           )}
         </div>
@@ -58,7 +58,7 @@ export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: n
         </div>
         {choice && (
           <div className={`fb ${choice.score === 2 ? 'ok' : 'no'}`}>
-            {choice.score === 2 ? '💚 Really helpful. ' : choice.score === 1 ? '🙂 That helps a bit. ' : '😟 That didn\'t help. '}
+            <Icon name={choice.score === 2 ? 'check' : choice.score === 1 ? 'mood2' : 'close'} size={18} /> {choice.score === 2 ? 'Really helpful. ' : choice.score === 1 ? 'That helps a bit. ' : 'That didn\'t help. '}
             {choice.why}
           </div>
         )}
@@ -71,7 +71,7 @@ export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: n
         </div>
         {picked !== null && (
           <button className="btn primary big" onClick={onClose}>
-            {w ? 'Done' : '🎉 Back to work!'}
+            {w ? 'Done' : 'Back to work!'}
           </button>
         )}
       </div>

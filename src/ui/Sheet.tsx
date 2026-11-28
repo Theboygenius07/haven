@@ -12,7 +12,7 @@ import { sfx } from './sound';
 import { SYMPTOMS } from '../game/clinic';
 import { REAL } from '../game/content';
 import { Army } from './Army';
-import { Icon } from './Icon';
+import { Icon, Real } from './icons';
 
 export function Sheet({ game, plot, onClose, onExamine, onCheckUp, onDrill }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void; onDrill: () => void }) {
   const s = useGame(game);
@@ -71,7 +71,7 @@ export function Sheet({ game, plot, onClose, onExamine, onCheckUp, onDrill }: { 
         )}
         {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} onCheckUp={onCheckUp} />}
         {b.kind === 'barracks' && <Army game={game} onDrill={onDrill} />}
-        {b.kind === 'tower' && <p className="hint">Archers on this tower shoot at the Cloud Legion. Towers are best against 💨 Fog Cannons.</p>}
+        {b.kind === 'tower' && <p className="hint">Archers on this tower shoot at the Cloud Legion. Towers are best against <Icon name="wind" size={15} /> Fog Cannons.</p>}
       </>
     );
   }
@@ -100,7 +100,7 @@ function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const hooked = game.hookedCount();
   return (
     <>
-      <p className="real">🌍 {REAL.well}</p>
+      <p className="real"><Real /> {REAL.well}</p>
       <div className="facts-row">
         <div>
           <b>{hooked}</b>
@@ -123,7 +123,7 @@ function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
       </div>
       {d.standingOrder && (
         <div className="standing">
-          <span>🔄 Standing order with VYBE: <b>ON</b></span>
+          <span><Icon name="loop" size={18} /> Standing order with VYBE: <b>ON</b></span>
           <button className="btn small" onClick={() => game.cancelStandingOrder()}>
             Turn off
           </button>
@@ -167,14 +167,14 @@ function Patients({ game, onExamine, onCheckUp }: { game: Game; onExamine: (id: 
     <div className="patients">
       <div className="ward-h">
         <b>Beds</b> <span>{c.ward.length} of {beds} in use</span>
-        {c.cured > 0 && <span className="cured-count">💪 {c.cured} back to work</span>}
+        {c.cured > 0 && <span className="cured-count"><Icon name="check" size={16} /> {c.cured} back to work</span>}
       </div>
       <div className="ward">
         {c.ward.map((w) => {
           const due = s.hour >= w.dueAt;
           return (
             <div key={w.patientId} className={`bed ${due ? 'due' : ''}`}>
-              <span className="bed-icon" aria-hidden>🛏️</span>
+              <span className="bed-icon"><Icon name="bed" /></span>
               <div className="bed-main">
                 <b>{w.name}</b>
                 <div className="rec-bar" aria-label={`${Math.round(w.recovery)}% recovered`}>
@@ -184,7 +184,7 @@ function Patients({ game, onExamine, onCheckUp }: { game: Game; onExamine: (id: 
               </div>
               {due ? (
                 <button className="btn primary small" onClick={() => onCheckUp(w.citizenId)}>
-                  💬 Check-up
+                  <Icon name="speech" size={16} /> Check-up
                 </button>
               ) : (
                 <small className="next-check">Next check-up in {Math.ceil(w.dueAt - s.hour)}h</small>
@@ -194,23 +194,23 @@ function Patients({ game, onExamine, onCheckUp }: { game: Game; onExamine: (id: 
         })}
         {Array.from({ length: Math.max(0, beds - c.ward.length) }).map((_, i) => (
           <div key={`empty${i}`} className="bed empty">
-            <span className="bed-icon" aria-hidden>🛏️</span> Empty bed
+            <span className="bed-icon"><Icon name="bed" /></span> Empty bed
           </div>
         ))}
       </div>
-      {queued.length > 0 && <p className="hint">⏳ {queued.length} waiting for a free bed. Level up the Healer's House for more beds.</p>}
+      {queued.length > 0 && <p className="hint"><Icon name="hourglass" size={16} /> {queued.length} waiting for a free bed. Level up the Healer's House for more beds.</p>}
       {waiting.length > 0 && <div className="ward-h"><b>Waiting to be examined</b></div>}
       {waiting.map((p) => (
         <button key={p.id} className="patient" onClick={() => onExamine(p.id)}>
-          <span className="pt-face" aria-hidden>🧑</span>
+          <span className="pt-face"><Icon name="person" /></span>
           <span className="pt-name">{p.name}</span>
           <span className="pt-syms" aria-hidden>{p.symptoms.map((x) => SYMPTOMS[x].icon).join(' ')}</span>
           <span className="pt-go">Examine</span>
         </button>
       ))}
       {!waiting.length && !c.ward.length && <p className="hint">{s.dep.active ? 'No one here yet. Tap a citizen who is coughing to send them in.' : 'Quiet for now.'}</p>}
-      {c.walkedOut > 0 && <p className="hint warn">🚪 {c.walkedOut} walked out because no one checked on them.</p>}
-      <p className="real">🌍 {REAL.healer}</p>
+      {c.walkedOut > 0 && <p className="hint warn"><Icon name="door" size={16} /> {c.walkedOut} walked out because no one checked on them.</p>}
+      <p className="real"><Real /> {REAL.healer}</p>
     </div>
   );
 }

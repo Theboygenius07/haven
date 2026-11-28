@@ -12,6 +12,7 @@ import { useGame } from './useGame';
 import { VAPE } from '../game/content';
 import { VapeArt } from './VapeCard';
 import { Coin } from './Coin';
+import { EmojiIcon, Real } from './icons';
 
 const BEST_KEY = 'haven.best';
 
@@ -68,11 +69,11 @@ export function Chronicle({ game }: { game: Game }) {
           <VapeArt />
           <div>
             <h2>What VYBE was selling</h2>
-            <p className="real vc-real">🌍 {VAPE.realName}</p>
+            <p className="real vc-real"><Real /> {VAPE.realName}</p>
             <ul className="vc-facts">
               {VAPE.facts.map((f) => (
                 <li key={f.text}>
-                  <span aria-hidden>{f.icon}</span> {f.text}
+                  <EmojiIcon emoji={f.icon} size={18} /> {f.text}
                 </li>
               ))}
             </ul>
@@ -81,7 +82,7 @@ export function Chronicle({ game }: { game: Game }) {
               <li>🫁 Coughs and sore throats from the vapour</li>
               <li>🫀 Racing hearts after each cloud</li>
               <li>🧠 A brain that got used to nicotine and wanted more</li>
-              <li>💰 <Coin /> {d.paid} coins paid to VYBE</li>
+              <li><Coin /> {d.paid} coins paid to VYBE</li>
             </ul>
           </div>
         </section>
@@ -101,7 +102,7 @@ export function Chronicle({ game }: { game: Game }) {
               const sg = SIGNS[k];
               return (
                 <li key={k}>
-                  <div className="sg-icon" aria-hidden>{sg.icon}</div>
+                  <div className="sg-icon"><EmojiIcon emoji={sg.icon} size={26} /></div>
                   <div>
                     <div className="sg-day">Day {day(s.signs[k]!)} · {sg.name}</div>
                     <p className="sg-k">{sg.kingdom}</p>
@@ -113,7 +114,7 @@ export function Chronicle({ game }: { game: Game }) {
             })}
             {notReached.map((k) => (
               <li key={k} className="nope">
-                <div className="sg-icon" aria-hidden>{SIGNS[k].icon}</div>
+                <div className="sg-icon"><EmojiIcon emoji={SIGNS[k].icon} size={26} /></div>
                 <div>
                   <div className="sg-day">{SIGNS[k].name}</div>
                   <p className="sg-k">Your kingdom never got this far.</p>

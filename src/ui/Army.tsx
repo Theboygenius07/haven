@@ -9,11 +9,12 @@ import { sfx } from './sound';
 import { useGame } from './useGame';
 import { DrillButton } from './Drill';
 import './army.css';
+import { ENEMY_ICON, Icon, TROOP_ICON, type IconName } from './icons';
 
-const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: string; name: string; desc: string }[] = [
-  { kind: 'spears', icon: '⚔️', name: 'Iron spears', desc: 'Spear guards and Riders hit harder.' },
-  { kind: 'bows', icon: '🎯', name: 'Longbows', desc: 'Archers and towers hit harder and reach further.' },
-  { kind: 'shields', icon: '🛡️', name: 'Shields', desc: 'All your troops can take more hits.' },
+const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: IconName; name: string; desc: string }[] = [
+  { kind: 'spears', icon: 'spear', name: 'Iron spears', desc: 'Spear guards and Riders hit harder.' },
+  { kind: 'bows', icon: 'target', name: 'Longbows', desc: 'Archers and towers hit harder and reach further.' },
+  { kind: 'shields', icon: 'shield', name: 'Shields', desc: 'All your troops can take more hits.' },
 ];
 
 export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
@@ -45,13 +46,13 @@ export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
           return (
             <div key={k} className="troop">
               <span className="troop-icon" aria-hidden>
-                {t.icon}
+                <Icon name={TROOP_ICON[k]} size={30} />
               </span>
               <b>
                 {t.name} <small>×{s.army[k]}</small>
               </b>
               <p>
-                Beats {ENEMIES[t.beats].icon} {ENEMIES[t.beats].name}s
+                Beats <Icon name={ENEMY_ICON[t.beats]} size={15} /> {ENEMIES[t.beats].name}s
               </p>
               <p className="skill">{t.skill}</p>
               {locked ? (
@@ -73,7 +74,7 @@ export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
             <div key={u.kind} className="upgrade">
               <div>
                 <b>
-                  {u.icon} {u.name}
+                  <Icon name={u.icon} size={18} /> {u.name}
                 </b>
                 <span>{u.desc}</span>
               </div>

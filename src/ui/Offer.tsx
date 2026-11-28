@@ -10,7 +10,7 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
 import { VapeCard } from './VapeCard';
-import { Icon } from './Icon';
+import { Icon, SOURCE_ICON } from './icons';
 
 const NAMES = { velvet: EMISSARY_NAME, bram: 'Bram, your steward', narrator: '' };
 
@@ -112,7 +112,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
             }}
             aria-label="Read aloud"
           >
-            <Icon name="speaker" />
+            <Icon name="speak" />
           </button>
         )}
       </div>
@@ -121,14 +121,14 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
         <div className="choices">
           {C.questions.map((q) => (
             <button key={q.id} className="choice q"disabled={s.offer.asked.includes(q.id) && !q.scouts} onClick={() => (s.offer.asked.includes(q.id) && q.scouts ? setScouts(true) : ask(q))}>
-              <span aria-hidden>{q.scouts ? '🧭' : '❓'}</span> {q.ask}
+              <Icon name={q.scouts ? 'compass' : 'question'} /> {q.ask}
             </button>
           ))}
           <button className="choice yes" onClick={() => decide('accept')}>
-            <span aria-hidden>🤝</span> {C.acceptLabel}
+            <Icon name="gift" /> {C.acceptLabel}
           </button>
           <button className="choice no" onClick={() => decide('decline')}>
-            <span aria-hidden>✋</span> {C.declineLabel}
+            <Icon name="ban" /> {C.declineLabel}
           </button>
         </div>
       )}
@@ -145,7 +145,7 @@ function Scouts({ game, sources, onClose }: { game: Game; sources: Source[]; onC
       <div className="scouts-head">
         <b>Send your scouts</b>
         <span className="scouts-left">
-          <span aria-hidden>🧭</span> {left} of 2 left
+          <Icon name="compass" size={18} /> {left} of 2 left
         </span>
         <button className="icon-btn small" onClick={onClose} aria-label="Back to the conversation">
           <Icon name="close" />
@@ -160,7 +160,7 @@ function Scouts({ game, sources, onClose }: { game: Game; sources: Source[]; onC
           return (
             <div key={src.id} className={`source ${open ? 'open' : ''}`}>
               <div className="src-title">
-                <span aria-hidden>{src.icon}</span> {src.title}
+                {SOURCE_ICON[src.id] ? <Icon name={SOURCE_ICON[src.id]} size={18} /> : null} {src.title}
               </div>
               {!open && (
                 <button className="btn small" disabled={left === 0} onClick={() => game.check(src.id)}>
@@ -191,10 +191,10 @@ function Scouts({ game, sources, onClose }: { game: Game; sources: Source[]; onC
                     <div className="trust-ask">
                       <span>Trust it?</span>
                       <button className="chip-btn" onClick={() => sfx(game.judge(src.id, true, src.trust) ? 'quest' : 'sad')} aria-label="Yes, trust it">
-                        👍
+                        <Icon name="check" />
                       </button>
                       <button className="chip-btn" onClick={() => sfx(game.judge(src.id, false, src.trust) ? 'quest' : 'sad')} aria-label="No, don't trust it">
-                        👎
+                        <Icon name="close" />
                       </button>
                     </div>
                   ) : (
