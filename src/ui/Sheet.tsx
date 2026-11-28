@@ -10,6 +10,7 @@ import { BIcon } from './BIcon';
 import { flyCoins } from './juice';
 import { sfx } from './sound';
 import { SYMPTOMS } from '../game/clinic';
+import { REAL } from '../game/content';
 
 export function Sheet({ game, plot, onClose, onExamine }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void }) {
   const s = useGame(game);
@@ -122,6 +123,7 @@ function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const hooked = game.hookedCount();
   return (
     <>
+      <p className="real">🌍 {REAL.well}</p>
       <div className="facts-row">
         <div>
           <b>{hooked}</b>
@@ -197,6 +199,7 @@ function Patients({ game, onExamine }: { game: Game; onExamine: (id: number) => 
         <p className="hint">{s.dep.active ? 'No one waiting right now. People who use clouds will come here when they feel unwell.' : 'Quiet for now.'}</p>
       )}
       {c.helped > 0 && <p className="hint">Helped: {c.helped} · Recovery is faster for everyone.</p>}
+      <p className="real">🌍 {REAL.healer}</p>
     </div>
   );
 }

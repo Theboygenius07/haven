@@ -9,6 +9,7 @@ import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
+import { VapeCard } from './VapeCard';
 
 const NAMES = { velvet: EMISSARY_NAME, bram: 'Bram, your steward', narrator: '' };
 
@@ -32,19 +33,25 @@ function useTypewriter(text: string) {
 export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void }) {
   const s = useGame(game);
   const C = seasonContent(s.season);
-  const [queue, setQueue] = useState<Line[]>(C.intro);
+  // The first time VYBE comes, stop and explain what a vape is before anyone decides.
+  const explain = s.season === 1;
+  const [queue, setQueue] = useState<Line[]>(explain ? [...C.intro, { who: 'narrator', text: 'Hold on. What actually is Flavoured Air?' }] : C.intro);
+  const [vape, setVape] = useState<'todo' | 'open' | 'done'>(explain ? 'todo' : 'done');
   const [i, setI] = useState(0);
   const [scouts, setScouts] = useState(false);
   const [ending, setEnding] = useState<'accept' | 'decline' | null>(null);
   const line = queue[i];
   const tw = useTypewriter(line?.text ?? '');
-  const atChoices = i >= queue.length - 1 && tw.done && !ending;
+  const atEnd = i >= queue.length - 1 && tw.done && !ending;
+  const atChoices = atEnd && vape === 'done';
 
   const next = () => {
     if (!tw.done) return tw.finish();
     if (i < queue.length - 1) {
       sfx('click');
       setI(i + 1);
+    } else if (vape === 'todo' && !ending) {
+      setVape('open');
     } else if (ending) {
       game.decide(ending);
       onDecided?.();
@@ -72,7 +79,20 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
   const face = who === 'narrator' ? undefined : portrait(who);
   return (
     <div className="story">
+      {vape === 'open' && (
+        <VapeCard
+          onDone={() => {
+            game.ask('vape');
+            setVape('done');
+            say([
+              { who: 'bram', text: "Nicotine? Hmm. But it's free, ruler..." },
+              { who: 'velvet', text: 'So. Shall we shake on it?' },
+            ]);
+          }}
+        />
+      )}
       {scouts && !ending && <Scouts game={game} sources={C.sources} onClose={() => setScouts(false)} />}
+      {vape !== 'open' && (
       <div className={`dlg ${who}`} onClick={next} role="dialog" aria-label="VYBE's offer">
         {who !== 'narrator' && (
           <div className="dlg-face">{face ? <img src={face} alt="" /> : <span>{who === 'velvet' ? 'V' : 'B'}</span>}</div>
@@ -80,7 +100,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
         <div className="dlg-main">
           {who !== 'narrator' && <div className="dlg-name">{NAMES[who]}</div>}
           <p className={`dlg-text ${who === 'narrator' ? 'narr' : ''}`}>{tw.shown}</p>
-          {!atChoices && <span className="dlg-next" aria-hidden>▼</span>}
+          {!atChoices && <span className="dlg-next" aria-hidden>{atEnd && vape === 'todo' ? 'Tap to find out ▼' : '▼'}</span>}
         </div>
         {canSpeak() && line && (
           <button
@@ -95,6 +115,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
           </button>
         )}
       </div>
+      )}
       {atChoices && (
         <div className="choices">
           {C.questions.map((q) => (

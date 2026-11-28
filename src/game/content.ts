@@ -277,3 +277,27 @@ export const FACTS: { text: string; source: string; url: string }[] = [
     url: 'https://www.gov.uk/government/speeches/chief-medical-officer-for-england-on-vaping',
   },
 ];
+
+/** What a vape is, for pupils who've never seen one. Checked against NHS and gov.uk wording. */
+export const VAPE = {
+  realName: 'In our world, these clouds are called vapes, or e-cigarettes.',
+  parts: [
+    { id: 'mouth', label: 'Mouthpiece', text: 'Where you breathe the vapour in.' },
+    { id: 'tank', label: 'Tank', text: 'Holds the e-liquid. It is usually nicotine, flavourings, and propylene glycol or vegetable glycerine, which make the vapour.' },
+    { id: 'coil', label: 'Heater coil', text: 'Gets hot and turns the liquid into a vapour, a mist you breathe in.' },
+    { id: 'battery', label: 'Battery', text: 'Powers the heater. Many vapes light up when you puff.' },
+  ],
+  facts: [
+    { icon: '⚠️', text: 'Most vapes contain nicotine. Nicotine is addictive. It is the same drug that is in cigarettes.' },
+    { icon: '🍬', text: 'Sweet flavours and bright colours can make vapes look harmless.' },
+    { icon: '⚖️', text: 'For adults who smoke, vaping is less harmful than smoking. It is not harmless, and young people should not vape.' },
+    { icon: '🚫', text: 'In the UK it is illegal to sell any vape to under-18s.' },
+  ],
+};
+
+/** Short notes that connect the kingdom to real life. */
+export const REAL = {
+  well: 'In real life, clouds are vapes. VYBE is like a vape company, and the Cloud Well is like a vape shop.',
+  healer: 'In real life, a school nurse, GP, pharmacist or FRANK (0300 123 6600) can help.',
+  peddlers: 'In real life, selling vapes to under-18s is illegal.',
+};

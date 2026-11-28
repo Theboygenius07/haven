@@ -461,3 +461,45 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .chatter .bubble.tapped { pointer-events: auto; }
 .chatter .bubble .refer { display: block; margin: 6px auto 0; border: 0; border-radius: 999px; background: var(--green); color: #fff; font-weight: 800; font-size: 13px; padding: 6px 12px; }
 .item.expand { background: #f1f6e6; outline: 2px dashed #9cc46f; }
+
+/* vape explainer */
+.vape-card { width: min(860px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 10px; animation: pop .3s ease-out; }
+.vc-head { display: flex; justify-content: space-between; align-items: center; }
+.vc-head h2 { margin: 0; font-size: 28px; }
+.vc-real { margin: 0; background: #2b2233; color: #fff; border-radius: 14px; padding: 10px 14px; font-weight: 800; font-size: 18px; }
+.vc-body { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: start; }
+.vape-art { width: 100%; height: auto; max-height: 52vh; }
+.vape-art .vp { transition: filter .2s, transform .2s; transform-box: fill-box; transform-origin: center; }
+.vape-art .vp.tap { cursor: pointer; }
+.vape-art .vp.on { filter: drop-shadow(0 0 8px #ffd23f) drop-shadow(0 0 2px #ffd23f); transform: scale(1.04); }
+.vape-art .dot { cursor: pointer; }
+.vape-art .dot circle { fill: var(--gold); stroke: #fff; stroke-width: 3; animation: dotpulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.vape-art .dot.on circle { fill: var(--green); animation: none; }
+.vape-art .dot text { font: 18px 'Lilita One', sans-serif; fill: #2b2233; pointer-events: none; }
+.vape-art .vapour circle { fill: #ffd6ee; opacity: .8; animation: rise 2.4s ease-in-out infinite; }
+.vape-art .vapour circle:nth-child(2) { animation-delay: .6s; }
+.vape-art .vapour circle:nth-child(3) { animation-delay: 1.2s; }
+.vape-art .led { animation: dotpulse 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dotpulse { 50% { transform: scale(1.15); } }
+@keyframes rise { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-14px); opacity: 0; } }
+.vc-side { display: grid; gap: 10px; }
+.vc-count { background: var(--paper-2); border-radius: 999px; padding: 2px 10px; font-size: 15px; }
+.vc-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vc-part { border: 0; border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--edge); padding: 10px; font-weight: 800; font-size: 15px; text-align: left; }
+.vc-part b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); margin-right: 4px; }
+.vc-part.seen b { background: var(--green); color: #fff; }
+.vc-part.on { outline: 3px solid var(--gold); }
+.vc-info { background: #fff3c4; border-radius: 14px; padding: 10px 14px; animation: pop .25s ease-out; }
+.vc-info p { margin: 4px 0 0; font-weight: 700; font-size: 16px; line-height: 1.45; }
+.vc-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.vc-facts li { background: #fff; border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 15px; line-height: 1.4; animation: pop .3s ease-out; }
+@media (max-width: 640px) { .vc-body { grid-template-columns: 1fr; } .vape-art { max-height: 34vh; } }
+.real { margin: 0; background: #eaf3ff; color: #1b4a85; border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 14px; line-height: 1.4; }
+.rb-real { display: block; font-size: 12px; opacity: .85; font-weight: 700; }
+.raid-banner { flex-wrap: wrap; justify-content: center; white-space: normal; max-width: min(640px, calc(100vw - 24px)); border-radius: 22px; }
+.vape-recap { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
+.vape-recap .vape-art { max-height: 280px; }
+.vape-recap h3 { font-family: 'Lilita One', sans-serif; font-weight: 400; margin: 12px 0 6px; font-size: 20px; }
+.recap-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 700; }
+.recap-list li { background: #fff; border-radius: 12px; padding: 8px 12px; }
+@media (max-width: 640px) { .vape-recap { grid-template-columns: 1fr; } .vape-recap .vape-art { max-height: 200px; } }

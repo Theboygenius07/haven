@@ -18,6 +18,7 @@ import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
 import { confetti } from './ui/juice';
 import { Boosts, Shop } from './ui/Shop';
+import { REAL } from './game/content';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -201,6 +202,7 @@ export default function App() {
             <div className="raid-banner" role="status">
               <span aria-hidden>🌙</span> Peddlers on the road! <b>Tap them</b> to fire arrows
               <span className="rb-count">🛡️ {s.stopped} · ☁️ {s.through}</span>
+              <span className="rb-real">🌍 {REAL.peddlers}</span>
             </div>
           )}
           {toast && (

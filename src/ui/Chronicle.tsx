@@ -9,6 +9,9 @@ import type { Game } from '../game/game';
 import { day } from '../game/game';
 import { Ledger } from './Ledger';
 import { useGame } from './useGame';
+import { VAPE } from '../game/content';
+import { VapeArt } from './VapeCard';
+import { Coin } from './Coin';
 
 const BEST_KEY = 'clearhaven.best';
 
@@ -60,6 +63,28 @@ export function Chronicle({ game }: { game: Game }) {
           {s.mode === 'kingdom' ? `Season ${s.season}` : 'One season'} · VYBE's trick: <b>{C.trick}</b>
         </p>
         <p className="lead">{outcome}</p>
+
+        <section className="card vape-recap">
+          <VapeArt />
+          <div>
+            <h2>What VYBE was selling</h2>
+            <p className="vc-real">🌍 {VAPE.realName}</p>
+            <ul className="vc-facts">
+              {VAPE.facts.map((f) => (
+                <li key={f.text}>
+                  <span aria-hidden>{f.icon}</span> {f.text}
+                </li>
+              ))}
+            </ul>
+            <h3>What it did to Clearhaven</h3>
+            <ul className="recap-list">
+              <li>🫁 Coughs and sore throats from the vapour</li>
+              <li>🫀 Racing hearts after each cloud</li>
+              <li>🧠 A brain that got used to nicotine and wanted more</li>
+              <li>💰 <Coin /> {d.paid} coins paid to VYBE</li>
+            </ul>
+          </div>
+        </section>
 
         <section className="card">
           <h2>How your people felt</h2>
