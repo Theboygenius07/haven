@@ -125,6 +125,8 @@ export interface BattleState {
   fogged: number;
   loot: number;
   lost: Record<Troop, number>;
+  /** Seeded randomness, so the same night always plays out the same way. */
+  seed: number;
   /** Enemies that reached the gate or town, by kind (for the battle report). */
   leaked: Partial<Record<Enemy, number>>;
 }
@@ -188,6 +190,7 @@ export function startBattle(setup: BattleSetup, night: number): BattleState {
     fogged: 0,
     loot: 0,
     lost: { spear: 0, archer: 0, rider: 0 },
+    seed: 1000 + night * 7919,
     leaked: {},
   };
   // Your army lines up behind the gate: guards and knights in front, archers behind.
@@ -207,6 +210,14 @@ export function startBattle(setup: BattleSetup, night: number): BattleState {
 }
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** A small seeded random number generator (mulberry32), advancing the battle's seed. */
+function rand(b: BattleState): number {
+  b.seed = (b.seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(b.seed ^ (b.seed >>> 15), 1 | b.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 /** Out of the fight: knocked out, got into town, or gone. */
 export const isOut = (u: Unit) => u.state === 'ko' || u.state === 'inside' || u.state === 'gone';
 /** Clouds a Fog Cannon carries before it rolls away. */
@@ -237,7 +248,7 @@ export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): Batt
   if (b.toSpawn.length && b.spawnIn <= 0) {
     const kind = b.toSpawn.shift()!;
     const d = ENEMIES[kind];
-    const x = (Math.random() - 0.5) * 2.2;
+    const x = (rand(b) - 0.5) * 2.2;
     b.units.push({ id: b.nextId++, kind, ours: false, x, z: ROAD_START, hp: d.hp, maxHp: d.hp, cd: 0, target: null, state: 'move', t: 0, homeX: x, homeZ: ROAD_START });
     b.spawnIn = kind === 'cannon' ? 2.5 : 1.3;
     if (!b.seen.includes(kind)) {
@@ -299,7 +310,7 @@ export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): Batt
             u.t = 0;
             continue;
           }
-          const to: [number, number] = [(Math.random() - 0.5) * 8, Math.random() * 5 - 1];
+          const to: [number, number] = [(rand(b) - 0.5) * 8, rand(b) * 5 - 1];
           ev.push({ type: 'fogshot', from: [u.x, u.z], to });
           ev.push({ type: 'fog', at: to });
           b.fogged++;
