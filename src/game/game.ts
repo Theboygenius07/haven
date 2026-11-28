@@ -1,13 +1,15 @@
 // The game: one object that holds the state and the rules for changing it.
 // No rendering here. The 3D scene and the React UI read `state` and call actions.
 
-import { KINDS, Kind, PLOTS, TUNE, plotById } from './config';
+import { KINDS, Kind, PLOTS, TUNE, WALLS, gateZ, plotById } from './config';
 import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
 import { RaidEvent, RaidState, newRaid, raidOver, stepRaid } from './raid';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
+/** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
+export type Mode = 'season' | 'kingdom';
 
 export interface Building {
   plot: string;
@@ -37,7 +39,15 @@ export type FxEvent =
   | { type: 'quest'; text: string };
 
 export interface State {
+  mode: Mode;
   phase: Phase;
+  /** Which VYBE season this is (Kingdom mode plays several). */
+  season: number;
+  seasonStartH: number;
+  /** Seconds until VYBE's wagon arrives with the next offer. */
+  offerIn: number | null;
+  /** Palisade ring, 1 to 3. */
+  wall: number;
   coins: number;
   collected: number;
   /** Game hours since midnight on day 1. */
@@ -74,11 +84,16 @@ export interface State {
   ending: 'clear' | 'time' | null;
 }
 
-export function newState(): State {
+export function newState(mode: Mode = 'season'): State {
   const citizens: Citizen[] = [];
   for (let i = 0; i < TUNE.startCitizens; i++) citizens.push({ id: i, home: 'castle', young: i % 3 === 1, hooked: false });
   return {
+    mode,
     phase: 'title',
+    season: 1,
+    seasonStartH: 0,
+    offerIn: null,
+    wall: 1,
     coins: TUNE.startCoins,
     collected: 0,
     hour: TUNE.startHour,
@@ -193,6 +208,7 @@ export class Game {
     const s = this.state;
     const p = plotById(plot);
     if (p.kind === 'well' || p.kind === 'stall') return false;
+    if ((p.ring ?? 1) > s.wall) return false;
     if (s.phase === 'build') {
       // During the tutorial, only what the quests have unlocked so far.
       const unlocked = BUILD_QUESTS.slice(0, s.questIndex + 1).map((q) => q.plot);
@@ -203,8 +219,8 @@ export class Game {
   }
 
   // ---------- actions ----------
-  start() {
-    this.state = newState();
+  start(mode: Mode = 'season') {
+    this.state = newState(mode);
     this.state.phase = 'build';
     this.lastSampleH = -1;
     this.say('welcome');
@@ -313,6 +329,92 @@ export class Game {
     this.changed();
   }
 
+  /** Kingdom mode: move the palisade out to claim more land. */
+  canExtendWall(): boolean {
+    const s = this.state;
+    const next = WALLS[s.wall];
+    return s.mode === 'kingdom' && !!next && s.buildings.castle.level > s.wall && s.coins >= next.cost && s.phase === 'play';
+  }
+  extendWall() {
+    const s = this.state;
+    if (!this.canExtendWall()) return;
+    s.coins -= WALLS[s.wall].cost;
+    s.wall += 1;
+    this.fx.push({ type: 'built', plot: 'castle' });
+    this.say('wall', true);
+    this.save();
+    this.changed();
+  }
+
+  /** Kingdom mode: the next VYBE season. Your kingdom carries over. */
+  nextSeason() {
+    const s = this.state;
+    const keep = newState(s.mode);
+    delete s.buildings.square;
+    delete s.buildings.stall;
+    for (const c of s.citizens) c.hooked = false;
+    Object.assign(s, {
+      phase: 'play',
+      season: s.season + 1,
+      seasonStartH: s.hour,
+      offerIn: 40,
+      offer: keep.offer,
+      dep: keep.dep,
+      raid: null,
+      nights: 0,
+      stopped: 0,
+      through: 0,
+      signs: keep.signs,
+      samples: [],
+      said: [],
+      ending: null,
+      paused: false,
+    } satisfies Partial<State>);
+    this.lastSampleH = -1;
+    this.say('peace', true);
+    this.save();
+    this.changed();
+  }
+
+  /** From the end of a Season: keep this kingdom and carry on in Kingdom mode. */
+  toKingdom() {
+    this.state.mode = 'kingdom';
+    this.nextSeason();
+  }
+
+  // ---------- saving (Kingdom mode only; stays on this device) ----------
+  static SAVE_KEY = 'clearhaven.kingdom.v1';
+  save() {
+    if (this.state.mode !== 'kingdom') return;
+    try {
+      localStorage.setItem(Game.SAVE_KEY, JSON.stringify(this.state));
+    } catch {
+      /* storage can be full or blocked; the game still works */
+    }
+  }
+  static hasSave(): boolean {
+    try {
+      return !!localStorage.getItem(Game.SAVE_KEY);
+    } catch {
+      return false;
+    }
+  }
+  load(): boolean {
+    try {
+      const raw = localStorage.getItem(Game.SAVE_KEY);
+      if (!raw) return false;
+      const loaded = JSON.parse(raw) as State;
+      this.state = { ...newState('kingdom'), ...loaded, paused: false, steward: null };
+      if (this.state.phase === 'title') this.state.phase = 'play';
+      this.lastSampleH = -1;
+      this.changed();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  private saveIn = 5;
+
   togglePause() {
     this.state.paused = !this.state.paused;
     this.changed();
@@ -350,6 +452,16 @@ export class Game {
     }
 
     // phase === 'play': the clock runs
+    if (s.offerIn !== null) {
+      s.offerIn -= dt;
+      if (s.offerIn <= 4 && !s.said.includes('caravan')) this.say('caravan');
+      if (s.offerIn <= 0) {
+        s.offerIn = null;
+        s.phase = 'offer';
+        this.changed();
+        return;
+      }
+    }
     const before = s.hour;
     const hours = dt / TUNE.hourSeconds;
     s.hour += hours;
@@ -357,6 +469,11 @@ export class Game {
     this.stepDep(hours);
     this.stepRaid(dt);
     this.sample();
+    this.saveIn -= dt;
+    if (this.saveIn <= 0) {
+      this.saveIn = 5;
+      this.save();
+    }
     const ended = this.checkEnd();
     if (ended || s.dep.pending) this.changed();
     else this.tickChanged(dt);
@@ -436,7 +553,7 @@ export class Game {
     const barracks = s.buildings.barracks;
     const ev = stepRaid(
       s.raid,
-      { towers, bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] },
+      { towers, gateZ: gateZ(s.wall), bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] },
       dt,
     );
     for (const e of ev) {
@@ -477,7 +594,7 @@ export class Game {
       this.say('clear', true);
       return true;
     }
-    if (day(s.hour) >= TUNE.lastDay) {
+    if (s.dep.active && (s.hour - s.seasonStartH) / 24 >= TUNE.lastDay - 1) {
       s.ending = 'time';
       return true;
     }

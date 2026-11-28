@@ -8,6 +8,9 @@ import { KINDS, PLOTS } from '../game/config';
 import type { Game } from '../game/game';
 import type { World } from '../scene/World';
 import { useGame } from './useGame';
+import { BIcon } from './BIcon';
+import { flyCoins } from './juice';
+import { sfx } from './sound';
 
 interface Item {
   key: string;
@@ -58,13 +61,18 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
         const k = KINDS[p.kind];
         return (
           <button key={p.id} ref={set(`pad-${p.id}`)} className={`pad ${quest?.plot === p.id ? 'hot' : ''} ${s.coins < cost ? 'poor' : ''}`} onClick={() => onPick(p.id)} aria-label={`Build ${k.name}, ${cost} coins`}>
-            <span aria-hidden>{k.icon}</span>
+            <BIcon kind={p.kind} size={44} />
             <small>{cost ? <><Coin />{cost}</> : 'Free'}</small>
           </button>
         );
       })}
       {coins.map((p) => (
-        <button key={p.id} ref={set(`coin-${p.id}`)} className="coin-bubble" onClick={() => game.collect(p.id)} aria-label={`Collect ${Math.floor(s.buildings[p.id].stored)} coins`}>
+        <button key={p.id} ref={set(`coin-${p.id}`)} className="coin-bubble" onClick={(e) => {
+            const amount = Math.floor(s.buildings[p.id].stored);
+            flyCoins(e.currentTarget, amount);
+            sfx('coin');
+            game.collect(p.id);
+          }} aria-label={`Collect ${Math.floor(s.buildings[p.id].stored)} coins`}>
           <Coin /> <b>{Math.floor(s.buildings[p.id].stored)}</b>
         </button>
       ))}

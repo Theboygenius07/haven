@@ -14,7 +14,7 @@ export const MODELS = [
   'castle/flag', 'castle/flag-banner-long', 'castle/flag-pennant', 'castle/siege-ballista',
   'castle/rocks-large', 'castle/tree-large', 'castle/tree-small',
   'town/windmill', 'town/stall', 'town/stall-red', 'town/stall-green', 'town/fountain-round',
-  'town/cart', 'town/lantern', 'town/banner-red', 'town/banner-green', 'town/tree', 'town/tree-high',
+  'town/cart', 'town/cart-high', 'town/lantern', 'town/banner-red', 'town/banner-green', 'town/tree', 'town/tree-high',
   'town/hedge', 'town/wall-block', 'town/wall-wood-door', 'town/wall-wood-window-shutters',
   'town/wall-window-shutters', 'town/roof-gable', 'town/roof-point', 'town/roof-high-point', 'town/chimney',
   'town/stall-bench', 'town/fence',

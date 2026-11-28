@@ -5,6 +5,10 @@ import type { Game } from '../game/game';
 import { clock, day, isNight } from '../game/game';
 import { moodFace, useGame } from './useGame';
 import { canSpeak, speak } from './speech';
+import { BIcon } from './BIcon';
+import { plotById } from '../game/config';
+import { useState } from 'react';
+import { isMuted, setMuted } from './sound';
 
 interface HudProps {
   game: Game;
@@ -35,9 +39,10 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
         </div>
       </div>
       <div className="hud-right">
+        <SoundToggle />
         {canSpeak() && (
           <button className={`icon-btn ${readAloud ? 'on' : ''}`} onClick={onReadAloud} aria-pressed={readAloud} aria-label="Read aloud">
-            🔊
+            🗣️
           </button>
         )}
         {s.phase === 'play' && (
@@ -64,7 +69,8 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
       <div className="q-head">⭐ {s.phase === 'build' ? `Quest ${Math.min(s.questIndex + 1, list.length)} of ${list.length}` : 'Goals'}</div>
       {s.phase === 'build' && current ? (
         <button className="q-now" onClick={() => current.plot && onFocus(current.plot)}>
-          {current.text}
+          {current.plot && <BIcon kind={plotById(current.plot).kind} size={44} />}
+          <span className="q-text">{current.text}</span>
           {current.reward > 0 && <span className="q-reward">+{current.reward} <Coin /></span>}
         </button>
       ) : (
@@ -117,5 +123,21 @@ export function EndBanner({ game }: { game: Game }) {
         Read the Chronicle
       </button>
     </div>
+  );
+}
+
+function SoundToggle() {
+  const [m, setM] = useState(isMuted());
+  return (
+    <button
+      className="icon-btn"
+      onClick={() => {
+        setMuted(!m);
+        setM(!m);
+      }}
+      aria-label={m ? 'Sound on' : 'Sound off'}
+    >
+      {m ? '🔇' : '🔊'}
+    </button>
   );
 }

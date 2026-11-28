@@ -5,10 +5,17 @@ import { Coin } from './Coin';
 import type { Game } from '../game/game';
 import { day } from '../game/game';
 import { useGame } from './useGame';
+import { BIcon } from './BIcon';
+import { useEffect } from 'react';
+import { sfx } from './sound';
 
 export function Restock({ game }: { game: Game }) {
   const s = useGame(game);
   const p = s.dep.pending;
+  const open = !!p;
+  useEffect(() => {
+    if (open) sfx('bell');
+  }, [open]);
   if (!p) return null;
   const well = s.dep.source === 'well';
   const hooked = game.hookedCount();
@@ -17,7 +24,7 @@ export function Restock({ game }: { game: Game }) {
     <div className="modal-wrap soft">
       <div className="restock" role="dialog" aria-label="Restock">
         <div className="rs-top">
-          <span className="rs-icon" aria-hidden>🛒</span>
+          <span className="rs-icon"><BIcon kind={well ? 'well' : 'stall'} size={72} /></span>
           <div>
             <div className="who">Day {day(s.hour)}, morning</div>
             <h2>VYBE's cart is here</h2>

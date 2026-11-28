@@ -4,17 +4,6 @@
 
 export type SignId = 'buzz' | 'more' | 'grumpy' | 'paying' | 'auto';
 
-export const EMISSARY = {
-  name: 'Velvet, envoy of VYBE',
-  pitch: [
-    'Greetings, ruler! VYBE brings a gift.',
-    'A Cloud Well for your square. Bubblegum, Mango Ice, Blue Razz.',
-    'Every kingdom on the coast has one. And the first one is free!',
-  ],
-  thanks: 'Wise ruler! Your people will thank you.',
-  refused: "Pity. We'll set up a stall by your market anyway. Your young folk will find us.",
-};
-
 export interface Source {
   id: string;
   icon: string;
@@ -25,41 +14,75 @@ export interface Source {
   trust: 'low' | 'high';
 }
 
-/** What the scouts can check before you decide. You only have 2 scouts. */
-export const SOURCES: Source[] = [
+export interface SeasonContent {
+  /** The trick this season is built around, named in the Chronicle. */
+  trick: string;
+  pitch: string[];
+  thanks: string;
+  refused: string;
+  /** What the scouts can check before you decide. You only have 2 scouts. */
+  sources: Source[];
+}
+
+/**
+ * Each season VYBE comes back with a different trick, so pupils practise the
+ * same skill in new situations. Season mode plays the first one; Kingdom mode
+ * plays them in turn.
+ */
+export const SEASONS: SeasonContent[] = [
   {
-    id: 'label',
-    icon: '🏷️',
-    title: "VYBE's label",
-    says: '"Just flavoured air. Totally safe."',
-    who: 'The seller. They make money if you say yes.',
-    trust: 'low',
+    trick: 'A free gift',
+    pitch: [
+      'Greetings, ruler! VYBE brings a gift.',
+      'A Cloud Well for your square. Bubblegum, Mango Ice, Blue Razz.',
+      'Every kingdom on the coast has one. And the first one is free!',
+    ],
+    thanks: 'Wise ruler! Your people will thank you.',
+    refused: "Pity. We'll set up a stall by your market anyway. Your young folk will find us.",
+    sources: [
+      { id: 'label', icon: '🏷️', title: "VYBE's label", says: '"Just flavoured air. Totally safe."', who: 'The seller. They make money if you say yes.', trust: 'low' },
+      { id: 'alchemist', icon: '⚗️', title: 'The royal tester', says: 'I tested it. It has nicotine in it. Nicotine is addictive: the more you have, the more you need.', who: 'Someone with nothing to sell.', trust: 'high' },
+      { id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'They said every kingdom has one. We looked. 8 in 10 kingdoms have never had one.', who: 'Your own people, who checked for themselves.', trust: 'high' },
+      { id: 'prices', icon: '📜', title: 'The small print', says: 'First clouds free. After that you pay, and the price goes up.', who: "VYBE's own deal. True, but they hoped you wouldn't read it.", trust: 'high' },
+    ],
   },
   {
-    id: 'alchemist',
-    icon: '⚗️',
-    title: 'The royal tester',
-    says: 'I tested it. It has nicotine in it. Nicotine is addictive: the more you have, the more you need.',
-    who: 'Someone with nothing to sell.',
-    trust: 'high',
+    trick: '"Nicotine-free"',
+    pitch: [
+      'Ruler! Meet Zero Clouds, new from VYBE.',
+      'Zero nicotine. Zero worries. Just the flavour your people love.',
+      'Surely you can say yes to that?',
+    ],
+    thanks: 'Lovely. The jars arrive tomorrow.',
+    refused: 'Your loss. Our stall will stock them anyway.',
+    sources: [
+      { id: 'label', icon: '🏷️', title: 'The jar', says: '"0% nicotine." In big pink letters.', who: 'The seller wrote it.', trust: 'low' },
+      { id: 'alchemist', icon: '⚗️', title: 'The royal tester', says: 'I tested 8 jars. 1 had nicotine in it after all, and more than the law allows.', who: 'Someone with nothing to sell.', trust: 'high' },
+      { id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'In the next kingdom, Zero Clouds came first. Then VYBE sold them the strong ones.', who: 'Your own people, who checked.', trust: 'high' },
+      { id: 'prices', icon: '📜', title: 'The small print', says: '"Contents may vary."', who: "VYBE's own deal, in very small letters.", trust: 'high' },
+    ],
   },
   {
-    id: 'coast',
-    icon: '🧭',
-    title: 'Scouts on the coast',
-    says: 'They said every kingdom has one. We looked. 8 in 10 kingdoms have never had one.',
-    who: 'Your own people, who checked for themselves.',
-    trust: 'high',
-  },
-  {
-    id: 'prices',
-    icon: '📜',
-    title: 'The small print',
-    says: 'First clouds free. After that you pay, and the price goes up.',
-    who: "VYBE's own deal. True, but they hoped you wouldn't read it.",
-    trust: 'high',
+    trick: 'Everyone is doing it',
+    pitch: [
+      'Hear ye! The famous bard Lyra sings of VYBE!',
+      'Everyone who is anyone has a cloud. Even Sir Gale, the champion!',
+      "Don't let Clearhaven be the only kingdom left out.",
+    ],
+    thanks: 'Lyra will sing of your wisdom!',
+    refused: 'Then Lyra will sing to your young people instead.',
+    sources: [
+      { id: 'label', icon: '🎵', title: "Lyra's song", says: '"Every cool kid in every land, a pink cloud in every hand!"', who: 'VYBE pays Lyra to sing it.', trust: 'low' },
+      { id: 'alchemist', icon: '✉️', title: 'A letter from Sir Gale', says: 'VYBE paid me to hold one for a painting. I don\'t even use it.', who: 'The champion himself.', trust: 'high' },
+      { id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'Most people in every kingdom we visited have never touched one.', who: 'Your own people, who counted.', trust: 'high' },
+      { id: 'prices', icon: '📜', title: 'The small print', says: '"Paid promotion."', who: "Written under the poster. Tiny.", trust: 'high' },
+    ],
   },
 ];
+
+export const seasonContent = (season: number): SeasonContent => SEASONS[(season - 1) % SEASONS.length];
+
+export const EMISSARY_NAME = 'Velvet, envoy of VYBE';
 
 /** Your steward comments as things change. They never notice the problem. */
 export const STEWARD: Record<string, string> = {
@@ -86,6 +109,9 @@ export const STEWARD: Record<string, string> = {
   held: 'Not one peddler got through tonight!',
   easier: 'They are getting their old selves back. Look at the square.',
   clear: 'Clear skies over Clearhaven.',
+  peace: 'Peace, for now. Grow Clearhaven. VYBE always comes back with something new.',
+  caravan: 'A pink wagon is coming up the road. VYBE is back.',
+  wall: 'The new palisade is up! More land for Clearhaven.',
 };
 
 export const SIGN_ORDER: SignId[] = ['buzz', 'more', 'grumpy', 'paying', 'auto'];

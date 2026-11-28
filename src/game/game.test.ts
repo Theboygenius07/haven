@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TUNE } from './config';
 import * as D from './dependence';
 import { Game, day } from './game';
-import { GATE_S, ROAD_LENGTH, newRaid, raidOver, roadPoint, stepRaid } from './raid';
+import { ROAD_LENGTH, gateS, newRaid, raidOver, roadPoint, stepRaid } from './raid';
 
 /** Run the game for `seconds` of real time, answering restocks with `yes`. */
 function run(g: Game, seconds: number, yes: (g: Game) => boolean) {
@@ -12,8 +12,8 @@ function run(g: Game, seconds: number, yes: (g: Game) => boolean) {
   }
 }
 
-function playTutorial(g: Game) {
-  g.start();
+function playTutorial(g: Game, mode: 'season' | 'kingdom' = 'season') {
+  g.start(mode);
   g.state.coins = 1000;
   for (const plot of ['farm1', 'house1', 'market', 'tower1']) {
     g.build(plot);
@@ -59,20 +59,20 @@ describe('dependence model', () => {
 describe('raids', () => {
   it('the road runs from the docks to the square and the gate is on it', () => {
     expect(ROAD_LENGTH).toBeGreaterThan(10);
-    expect(GATE_S).toBeGreaterThan(0);
-    expect(GATE_S).toBeLessThan(ROAD_LENGTH);
+    expect(gateS(12.4)).toBeGreaterThan(0);
+    expect(gateS(12.4)).toBeLessThan(ROAD_LENGTH);
     expect(roadPoint(0)[1]).toBeGreaterThan(roadPoint(ROAD_LENGTH)[1]);
   });
 
   it('with no defences, every peddler gets through', () => {
     const r = newRaid(0);
-    for (let i = 0; i < 400 && !raidOver(r); i++) stepRaid(r, { towers: [], bows: 0, spears: 0, guards: 0 }, 0.1);
+    for (let i = 0; i < 400 && !raidOver(r); i++) stepRaid(r, { towers: [], gateZ: 12.4, bows: 0, spears: 0, guards: 0 }, 0.1);
     expect(r.peddlers.every((p) => p.state === 'through')).toBe(true);
   });
 
   it('two upgraded towers and guards stop the first raid', () => {
     const r = newRaid(0);
-    const def = { towers: [{ x: -2.4, z: 9.6 }, { x: 2.4, z: 9.6 }], bows: 1, spears: 1, guards: 3 };
+    const def = { towers: [{ x: -2.6, z: 10.4 }, { x: 2.6, z: 10.4 }], gateZ: 12.4, bows: 1, spears: 1, guards: 3 };
     for (let i = 0; i < 600 && !raidOver(r); i++) stepRaid(r, def, 0.1);
     expect(r.peddlers.filter((p) => p.state === 'through').length).toBe(0);
   });
@@ -138,5 +138,42 @@ describe('the whole game', () => {
     expect(g.state.nights).toBeGreaterThan(0);
     expect(g.state.ending).toBe('clear');
     expect(day(g.state.hour)).toBeLessThan(TUNE.lastDay);
+  });
+});
+
+describe('kingdom mode', () => {
+  it('moving the palisade out opens new land', () => {
+    const g = new Game();
+    playTutorial(g, 'kingdom');
+    g.decide('decline');
+    g.state.coins = 1000;
+    expect(g.available('farm3')).toBe(false);
+    g.extendWall();
+    expect(g.state.wall).toBe(2);
+    expect(g.available('farm3')).toBe(true);
+  });
+
+  it('a new season keeps the kingdom but brings a new offer', () => {
+    const g = new Game();
+    playTutorial(g, 'kingdom');
+    g.decide('accept');
+    g.state.coins = 1000;
+    const built = Object.keys(g.state.buildings).length;
+    g.nextSeason();
+    expect(g.state.season).toBe(2);
+    expect(g.state.buildings.square).toBeUndefined();
+    expect(Object.keys(g.state.buildings).length).toBe(built - 1);
+    expect(g.hookedCount()).toBe(0);
+    for (let i = 0; i < 500 && g.state.phase !== 'offer'; i++) g.tick(0.1);
+    expect(g.state.phase).toBe('offer');
+  });
+
+  it('season mode cannot move the wall', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline');
+    g.state.coins = 1000;
+    g.extendWall();
+    expect(g.state.wall).toBe(1);
   });
 });

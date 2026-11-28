@@ -4,7 +4,7 @@
 // only your best day is remembered on this device so you can try to beat it.
 
 import { useMemo } from 'react';
-import { FACTS, HELP, SIGNS, SIGN_ORDER, SOURCES } from '../game/content';
+import { FACTS, HELP, SIGNS, SIGN_ORDER, seasonContent } from '../game/content';
 import type { Game } from '../game/game';
 import { day } from '../game/game';
 import { Ledger } from './Ledger';
@@ -46,8 +46,9 @@ export function Chronicle({ game }: { game: Game }) {
         ? `You closed VYBE's ${d.source === 'well' ? 'well' : 'stall'} on day ${closedDay}. Your people were still getting better when the story ended.`
         : `The clouds never stopped. VYBE took ${d.paid} coins from Clearhaven.`;
 
-  const checked = SOURCES.filter((x) => s.offer.checked.includes(x.id));
-  const missedTester = !s.offer.checked.includes('alchemist');
+  const C = seasonContent(s.season);
+  const checked = C.sources.filter((x) => s.offer.checked.includes(x.id));
+  const missedTester = s.season % 3 !== 0 && !s.offer.checked.includes('alchemist');
   const reached = SIGN_ORDER.filter((k) => s.signs[k] !== null).sort((a, b) => s.signs[a]! - s.signs[b]!);
   const notReached = SIGN_ORDER.filter((k) => s.signs[k] === null);
 
@@ -55,6 +56,9 @@ export function Chronicle({ game }: { game: Game }) {
     <div className="chronicle">
       <div className="ch-inner">
         <h1>The Chronicle of Clearhaven</h1>
+        <p className="season-tag">
+          {s.mode === 'kingdom' ? `Season ${s.season}` : 'One season'} · VYBE's trick: <b>{C.trick}</b>
+        </p>
         <p className="lead">{outcome}</p>
 
         <section className="card">
@@ -154,9 +158,20 @@ export function Chronicle({ game }: { game: Game }) {
         </section>
 
         <div className="ch-actions">
-          <button className="btn primary big" onClick={() => game.start()}>
-            Play again
-          </button>
+          {s.mode === 'kingdom' ? (
+            <button className="btn primary big" onClick={() => game.nextSeason()}>
+              Next season
+            </button>
+          ) : (
+            <>
+              <button className="btn big" onClick={() => game.start('season')}>
+                Play again
+              </button>
+              <button className="btn primary big" onClick={() => game.toKingdom()}>
+                Keep this kingdom
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

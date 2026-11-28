@@ -2,10 +2,10 @@
 // Owns the camera controls (drag, pinch, wheel, keys) and tapping on plots.
 
 import * as THREE from 'three';
-import { GATE_Z, PLOTS, ROAD, TUNE, plotById } from '../game/config';
-import { Game, clock } from '../game/game';
+import { PLOTS, ROAD, TUNE, WALLS, gateZ, plotById } from '../game/config';
+import { FxEvent, Game, clock } from '../game/game';
 import { roadPoint } from '../game/raid';
-import { ModelName, model, stack } from './assets';
+import { ModelName, model } from './assets';
 import { PINK, makeBuilding } from './buildings';
 import { Arrows, Puffs, softTexture } from './fx';
 import { animateWalk, makeBadge, makePerson } from './people';
@@ -50,17 +50,20 @@ function rng(seed: number) {
 export class World {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
+  readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
   onPick: (plot: string) => void = () => {};
   /** Called after every frame, for HTML overlays that follow 3D points. */
   onFrame: (() => void) | null = null;
+  /** Every game event, for sounds and UI feedback. */
+  onFx: (e: FxEvent) => void = () => {};
 
-  private target = new THREE.Vector3(0, 0, 0.6);
-  private dist = 44;
-  private yaw = 0;
-  private pitch = 0.98;
-  private hemi = new THREE.HemisphereLight(0xeaf6ff, 0x6b8f4e, 1.6);
-  private sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+  private target = new THREE.Vector3(0, 0, 0.8);
+  private dist = 40;
+  /** Diamond view, like classic base-builders: the map is turned 45 degrees. */
+  private yaw = Math.PI / 4;
+  private pitch = 0.86;
+  private hemi = new THREE.HemisphereLight(0xe4f4ff, 0x7c9a56, 1.25);
+  private sun = new THREE.DirectionalLight(0xffeccc, 2.4);
   private buildings = new Map<string, { g: THREE.Group; key: string; born: number }>();
   private pads = new Map<string, THREE.Mesh>();
   private walkers: Walker[] = [];
@@ -69,8 +72,11 @@ export class World {
   private archers = new Map<string, THREE.Group>();
   private lanternGlows: THREE.Sprite[] = [];
   private haze: THREE.Sprite[] = [];
-  private ship = new THREE.Group();
-  private shipZ = 60;
+  private wagon = new THREE.Group();
+  private wagonZ = 70;
+  private territory!: THREE.Mesh;
+  private palisade: THREE.Group | null = null;
+  private wallLevel = 0;
   private puffs = new Puffs();
   private arrows = new Arrows();
   private pickables: THREE.Object3D[] = [];
@@ -87,14 +93,13 @@ export class World {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     host.appendChild(this.renderer.domElement);
     this.renderer.domElement.style.touchAction = 'none';
 
     this.scene.background = SKY.day.clone();
-    this.scene.fog = new THREE.Fog(SKY.day.clone(), 70, 160);
-    this.sun.position.set(-18, 30, 14);
+    this.scene.fog = new THREE.Fog(SKY.day.clone(), 58, 130);
+    this.sun.position.set(-20, 30, 2);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
@@ -105,44 +110,41 @@ export class World {
     this.sun.shadow.bias = -0.0005;
     this.scene.add(this.hemi, this.sun, this.puffs.group, this.arrows.group);
 
-    this.buildIsland();
+    this.buildLand();
     this.buildPads();
-    this.buildShip();
+    this.buildWagon();
     this.bindInput();
     this.resize();
     window.addEventListener('resize', this.resize);
   }
 
   // ---------- setup ----------
-  private buildIsland() {
-    const grass = new THREE.Mesh(new THREE.CylinderGeometry(16, 16.8, 1.6, 72), new THREE.MeshStandardMaterial({ color: 0x86c95b, roughness: 1 }));
-    grass.position.y = -0.8;
-    grass.receiveShadow = true;
-    const sand = new THREE.Mesh(new THREE.CylinderGeometry(17.6, 18.4, 1.2, 72), new THREE.MeshStandardMaterial({ color: 0xeedaa4, roughness: 1 }));
-    sand.position.y = -0.72;
-    sand.receiveShadow = true;
-    const water = new THREE.Mesh(new THREE.CircleGeometry(220, 64), new THREE.MeshStandardMaterial({ color: 0x3aa6d4, roughness: 0.35, metalness: 0.05 }));
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = -0.42;
-    water.receiveShadow = true;
-    const foam = new THREE.Mesh(new THREE.RingGeometry(18.2, 19.2, 72), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }));
-    foam.rotation.x = -Math.PI / 2;
-    foam.position.y = -0.4;
-    foam.name = 'foam';
-    this.scene.add(grass, sand, water, foam);
+  private buildLand() {
+    // Endless grassland: wild meadow outside, mown grass inside the palisade.
+    const wild = new THREE.Mesh(new THREE.CircleGeometry(260, 64), new THREE.MeshStandardMaterial({ map: grassTexture('#6fb44f', 60), roughness: 1 }));
+    wild.rotation.x = -Math.PI / 2;
+    wild.receiveShadow = true;
+    this.territory = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshStandardMaterial({ map: grassTexture('#82c95e', 5), roughness: 1 }));
+    this.territory.rotation.x = -Math.PI / 2;
+    this.territory.position.y = 0.004;
+    this.territory.receiveShadow = true;
+    this.scene.add(wild, this.territory);
 
     const dirt = new THREE.MeshStandardMaterial({ color: 0xd2ac72, roughness: 1 });
     const stone = new THREE.MeshStandardMaterial({ color: 0xded6c6, roughness: 1 });
-    // Road from the docks to the square.
+    // The road from the border to the square.
     for (let i = 0; i < ROAD.length - 1; i++) {
       const [x1, z1] = ROAD[i];
       const [x2, z2] = ROAD[i + 1];
       const len = Math.hypot(x2 - x1, z2 - z1);
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, len), i === 0 ? new THREE.MeshStandardMaterial({ color: 0x9a6b3e }) : dirt);
-      seg.position.set((x1 + x2) / 2, i === 0 ? 0.05 : 0.02, (z1 + z2) / 2);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, len), dirt);
+      seg.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
       seg.receiveShadow = true;
       this.scene.add(seg);
     }
+    const far = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 80), dirt);
+    far.position.set(0, 0.02, ROAD[0][1] + 40);
+    this.scene.add(far);
     // Paths to the castle and between the houses.
     const paths: [number, number, number, number][] = [
       [0, -1.6, 0, -4.6],
@@ -161,32 +163,8 @@ export class World {
     plaza.receiveShadow = true;
     this.scene.add(plaza);
 
-    // Dock over the water.
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.15, 5), new THREE.MeshStandardMaterial({ color: 0x8c5e36 }));
-    deck.position.set(0, 0.0, 18.6);
-    deck.castShadow = deck.receiveShadow = true;
-    this.scene.add(deck);
-    for (const sx of [-0.8, 0.8]) for (const z of [16.6, 18.6, 20.6]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.2), new THREE.MeshStandardMaterial({ color: 0x6b4526 }));
-      post.position.set(sx, -0.3, z);
-      this.scene.add(post);
-    }
-
-    // Town wall with the gate on the road.
-    for (let x = -6; x <= 6.01; x += 1.2) {
-      if (Math.abs(x) < 1) continue;
-      const w = model('castle/wall', { w: 1.22 });
-      w.position.set(x, 0, GATE_Z);
-      this.scene.add(w);
-    }
-    for (const sx of [-1, 1]) {
-      const post = stack([model('castle/tower-hexagon-base', { w: 1.1 }), model('castle/tower-hexagon-roof', { w: 1.1 })], 0.02);
-      post.position.set(sx * 1.05, 0, GATE_Z);
-      this.scene.add(post);
-    }
-
     // Lanterns along the road; they glow at night.
-    for (const [x, z] of [[-1, 3.2], [1, 5.4], [-1, 9.6], [1, 12.6], [-2.6, -0.6], [2.6, 1.6]] as [number, number][]) {
+    for (const [x, z] of [[-1, 3.2], [1, 5.6], [-1, 8.4], [1.1, 13.6], [-1.1, 17.4], [1.1, 21.6], [-2.6, -0.6], [2.6, 1.6]] as [number, number][]) {
       const l = model('town/lantern', { h: 1.1 });
       l.position.set(x, 0, z);
       this.scene.add(l);
@@ -197,40 +175,151 @@ export class World {
       this.lanternGlows.push(glow);
     }
 
-    // Trees, bushes, rocks and flowers, kept clear of plots and the road.
+    // A forest beyond the land you can claim, in clumps, plus flowers in the meadow.
     const r = rng(7);
-    const clear = (x: number, z: number, pad: number) =>
-      PLOTS.every((p) => Math.hypot(p.x - x, p.z - z) > pad) && !(Math.abs(x) < 2 && z > -2) && !(Math.abs(z - GATE_Z) < 1.2 && Math.abs(x) < 7.5);
-    const trees: ModelName[] = ['nature/tree_oak', 'nature/tree_default', 'nature/tree_pineRoundA', 'nature/tree_fat', 'nature/tree_pineRoundC', 'castle/tree-large', 'town/tree'];
-    let placed = 0;
-    for (let i = 0; i < 400 && placed < 55; i++) {
+    const outer = WALLS[WALLS.length - 1].r + 2.2;
+    const nearRoad = (x: number, z: number) => Math.abs(x) < 2.4 && z > 0;
+    const trees: ModelName[] = ['town/tree', 'town/tree-high', 'castle/tree-large', 'castle/tree-small'];
+    for (let c = 0; c < 46; c++) {
       const a = r() * Math.PI * 2;
-      const rad = 11 + r() * 4.6;
-      const x = Math.cos(a) * rad;
-      const z = Math.sin(a) * rad;
-      if (!clear(x, z, 2.8)) continue;
-      const name = trees[Math.floor(r() * trees.length)];
-      const t = model(name, { h: 1.6 + r() * 1.3 });
-      t.position.set(x, 0, z);
-      t.rotation.y = r() * 6;
-      this.scene.add(t);
-      placed++;
+      const rad = outer + 1 + r() * 20;
+      const cx = Math.cos(a) * rad;
+      const cz = Math.sin(a) * rad;
+      const n = 2 + Math.floor(r() * 5);
+      for (let i = 0; i < n; i++) {
+        const x = cx + (r() - 0.5) * 5;
+        const z = cz + (r() - 0.5) * 5;
+        if (Math.hypot(x, z) < outer || nearRoad(x, z)) continue;
+        const t = model(trees[Math.floor(r() * trees.length)], { h: 1.8 + r() * 1.6 });
+        t.position.set(x, 0, z);
+        t.rotation.y = r() * 6;
+        this.scene.add(t);
+      }
     }
-    const small: [ModelName, number][] = [
-      ['nature/plant_bush', 0.6], ['nature/plant_bushLarge', 0.8], ['nature/rock_largeA', 0.9], ['nature/rock_smallA', 0.5],
-      ['nature/flower_redA', 0.35], ['nature/flower_yellowA', 0.35], ['nature/flower_purpleA', 0.35], ['nature/grass_large', 0.5],
-    ];
-    for (let i = 0; i < 110; i++) {
-      const a = r() * Math.PI * 2;
-      const rad = 9 + r() * 6.8;
-      const x = Math.cos(a) * rad;
-      const z = Math.sin(a) * rad;
-      if (!clear(x, z, 2.2)) continue;
-      const [name, w] = small[Math.floor(r() * small.length)];
-      const o = model(name, { w: w * (0.8 + r() * 0.5) });
+    this.scatterMeadow(r, outer);
+  }
+
+  /** Grass tufts, flowers and a few rocks, instanced so they cost almost nothing. */
+  private scatterMeadow(r: () => number, outer: number) {
+    const blocked = (x: number, z: number) =>
+      (Math.abs(x) < 2.2 && z > -1) ||
+      Math.hypot(x, z - 0.4) < 2.8 ||
+      PLOTS.some((p) => Math.hypot(p.x - x, p.z - z) < 2.0) ||
+      WALLS.some((w) => Math.abs(Math.hypot(x, z) - w.r) < 0.6);
+    const spots = (n: number, rMin: number, rMax: number) => {
+      const out: [number, number][] = [];
+      for (let i = 0; i < n * 3 && out.length < n; i++) {
+        const a = r() * Math.PI * 2;
+        const rad = rMin + Math.sqrt(r()) * (rMax - rMin);
+        const x = Math.cos(a) * rad;
+        const z = Math.sin(a) * rad;
+        if (!blocked(x, z)) out.push([x, z]);
+      }
+      return out;
+    };
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    // Grass tufts
+    const tuftSpots = spots(520, 2, outer + 14);
+    const tuft = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.28, 4), new THREE.MeshStandardMaterial({ color: 0x5c9e3e, flatShading: true }), tuftSpots.length * 3);
+    let i = 0;
+    for (const [x, z] of tuftSpots) {
+      for (let k = 0; k < 3; k++) {
+        const sc = 0.7 + r() * 0.6;
+        q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5));
+        m.compose(new THREE.Vector3(x + (r() - 0.5) * 0.25, 0.12 * sc, z + (r() - 0.5) * 0.25), q, new THREE.Vector3(sc, sc, sc));
+        tuft.setMatrixAt(i++, m);
+      }
+    }
+    this.scene.add(tuft);
+    // Flowers: little coloured heads on stems
+    const colours = [0xff6b6b, 0xffd23f, 0xffffff, 0xc77dff, 0xff9f1c];
+    const flowerSpots = spots(260, 3, outer + 10);
+    const heads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 0), new THREE.MeshStandardMaterial({ flatShading: true }), flowerSpots.length);
+    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 3), new THREE.MeshStandardMaterial({ color: 0x4f8a35 }), flowerSpots.length);
+    q.identity();
+    flowerSpots.forEach(([x, z], j) => {
+      m.compose(new THREE.Vector3(x, 0.24, z), q, new THREE.Vector3(1, 1, 1));
+      heads.setMatrixAt(j, m);
+      heads.setColorAt(j, new THREE.Color(colours[j % colours.length]));
+      m.compose(new THREE.Vector3(x, 0.11, z), q, new THREE.Vector3(1, 1, 1));
+      stems.setMatrixAt(j, m);
+    });
+    this.scene.add(heads, stems);
+    // A few rocks out in the meadow
+    for (const [x, z] of spots(26, 13, outer + 12)) {
+      const o = model('castle/rocks-large', { w: 0.6 + r() * 0.8 });
       o.position.set(x, 0, z);
       o.rotation.y = r() * 6;
       this.scene.add(o);
+    }
+  }
+
+  /** The wooden palisade around the town, rebuilt when it moves out. */
+  private syncWall() {
+    const level = this.game.state.wall;
+    if (level === this.wallLevel) return;
+    const grew = this.wallLevel > 0;
+    this.wallLevel = level;
+    this.dist = Math.max(this.dist, 40 + (level - 1) * 10);
+    if (this.palisade) this.scene.remove(this.palisade);
+    const R = gateZ(level);
+    this.territory.scale.setScalar(R + 0.4);
+    const g = new THREE.Group();
+    const gap = 1.5 / R;
+    const step = 0.27 / R;
+    const angles: number[] = [];
+    for (let a = Math.PI / 2 + gap; a < Math.PI / 2 + Math.PI * 2 - gap; a += step) angles.push(a);
+    const log = new THREE.CylinderGeometry(0.13, 0.14, 1, 7);
+    const tip = new THREE.ConeGeometry(0.14, 0.3, 7);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: 0.95, flatShading: true });
+    const woodLight = new THREE.MeshStandardMaterial({ color: 0xb98552, roughness: 0.95, flatShading: true });
+    const logs = new THREE.InstancedMesh(log, wood, angles.length);
+    const tips = new THREE.InstancedMesh(tip, woodLight, angles.length);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const rr = rng(level * 31);
+    angles.forEach((a, i) => {
+      const h = 1.25 + rr() * 0.3;
+      const x = Math.cos(a) * R;
+      const z = Math.sin(a) * R;
+      m.compose(new THREE.Vector3(x, h / 2, z), q, new THREE.Vector3(1, h, 1));
+      logs.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(x, h + 0.15, z), q, new THREE.Vector3(1, 1, 1));
+      tips.setMatrixAt(i, m);
+    });
+    logs.castShadow = tips.castShadow = true;
+    logs.receiveShadow = true;
+    g.add(logs, tips);
+    // A rail around the inside.
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(R - 0.16, 0.05, 4, 120, Math.PI * 2 - gap * 2), wood);
+    rail.rotation.x = Math.PI / 2;
+    rail.rotation.z = Math.PI / 2 + gap;
+    rail.position.y = 0.85;
+    g.add(rail);
+    // The gate: two thick posts, a beam and pennants.
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 2.3, 8), wood);
+      post.position.set(sx * 1.35, 1.15, R);
+      post.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xc8553d, flatShading: true }));
+      cap.position.set(sx * 1.35, 2.55, R);
+      cap.castShadow = true;
+      const flag = model('castle/flag-pennant', { h: 0.9 });
+      flag.position.set(sx * 1.35, 2.6, R);
+      g.add(post, cap, flag);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.22, 0.28), wood);
+    beam.position.set(0, 2.05, R);
+    beam.castShadow = true;
+    g.add(beam);
+    this.palisade = g;
+    this.scene.add(g);
+    // Guards move to the new gate.
+    this.guards.forEach((gd, i) => gd.position.set((i % 2 ? 1 : -1) * (0.45 + Math.floor(i / 2) * 0.5), 0, R - 0.7));
+    if (grew) for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      this.puffs.spawn(Math.cos(a) * R, 0.6, Math.sin(a) * R, 0xffffff, 2, 1.0, 0.7);
     }
   }
 
@@ -238,10 +327,9 @@ export class World {
     const geo = new THREE.RingGeometry(0.9, 1.25, 40);
     for (const p of PLOTS) {
       if (p.kind === 'castle' || p.kind === 'well' || p.kind === 'stall') continue;
-      const lot = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32), new THREE.MeshStandardMaterial({ color: 0x9cbf6a, roughness: 1, transparent: true, opacity: 0.55 }));
+      const lot = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       lot.rotation.x = -Math.PI / 2;
       lot.position.set(p.x, 0.015, p.z);
-      lot.receiveShadow = true;
       this.scene.add(lot);
       const ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2;
@@ -254,23 +342,16 @@ export class World {
     }
   }
 
-  private buildShip() {
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 4.2), new THREE.MeshStandardMaterial({ color: 0x5b3a52 }));
-    hull.position.y = 0.1;
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0x5b3a52 }));
-    bow.rotation.x = -Math.PI / 2;
-    bow.rotation.y = Math.PI / 4;
-    bow.position.set(0, 0.1, -2.7);
-    bow.scale.set(1.4, 1, 0.6);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4), new THREE.MeshStandardMaterial({ color: 0x3e2a1c }));
-    mast.position.y = 2;
-    const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.9, 6, 4), new THREE.MeshStandardMaterial({ color: PINK, side: THREE.DoubleSide, roughness: 0.7 }));
-    sail.position.set(0, 2.3, 0.1);
-    sail.rotation.y = Math.PI / 2;
-    this.ship.add(hull, bow, mast, sail);
-    this.ship.traverse((o) => ((o as THREE.Mesh).castShadow = true));
-    this.ship.position.set(2.6, -0.3, this.shipZ);
-    this.scene.add(this.ship);
+  /** VYBE's pink wagon, which brings the envoy up the road. */
+  private buildWagon() {
+    const cart = model('town/cart-high', { w: 1.8, tint: PINK });
+    const driver = makePerson({ shirt: PINK, seed: 77 });
+    driver.position.set(0, 0, -1.2);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.5), new THREE.MeshStandardMaterial({ color: PINK, side: THREE.DoubleSide }));
+    banner.position.set(0, 1.7, 0);
+    this.wagon.add(cart, driver, banner);
+    this.wagon.position.set(1.8, 0, this.wagonZ);
+    this.scene.add(this.wagon);
   }
 
   // ---------- input ----------
@@ -339,11 +420,12 @@ export class World {
     this.target.x -= (rx * dx + fx * dy) * k;
     this.target.z -= (rz * dx + fz * dy) * k;
     const len = Math.hypot(this.target.x, this.target.z);
-    if (len > 13) this.target.multiplyScalar(13 / len);
+    const lim = gateZ(this.game.state.wall) + 4;
+    if (len > lim) this.target.multiplyScalar(lim / len);
   }
 
   private zoom(f: number) {
-    this.dist = THREE.MathUtils.clamp(this.dist * f, 14, 52);
+    this.dist = THREE.MathUtils.clamp(this.dist * f, 14, 64);
   }
 
   /** Move the camera to look at a point (used to show where things happen). */
@@ -380,7 +462,7 @@ export class World {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     // Pull back a little on tall (portrait) screens so the island fits.
-    this.camera.fov = w / h < 1 ? 44 : 32;
+    this.camera.fov = w / h < 1 ? 42 : 30;
     this.camera.updateProjectionMatrix();
   };
 
@@ -432,13 +514,12 @@ export class World {
     this.syncPads();
     this.syncWalkers(dt);
     this.syncDefence(dt);
-    this.syncShip(dt);
+    this.syncWagon(dt);
+    this.syncWall();
     this.drainFx();
     this.puffs.update(dt);
     this.arrows.update(dt);
 
-    const foam = this.scene.getObjectByName('foam');
-    if (foam) foam.scale.setScalar(1 + Math.sin(this.clockT * 0.8) * 0.01);
 
     this.renderer.render(this.scene, this.camera);
     this.onFrame?.();
@@ -451,8 +532,10 @@ export class World {
     const c = SKY.night.clone().lerp(SKY.day, day).lerp(SKY.dusk, Math.max(0, dusk) * 0.45);
     (this.scene.background as THREE.Color).copy(c);
     this.scene.fog!.color.copy(c);
-    this.hemi.intensity = 0.45 + 1.2 * day;
-    this.sun.intensity = 0.35 + 2.3 * day;
+    this.hemi.intensity = 0.55 + 0.7 * day;
+    this.hemi.color.setHex(day < 0.4 ? 0x9fb2ff : 0xe4f4ff);
+    this.hemi.groundColor.setHex(day < 0.4 ? 0x2e3a5c : 0x7c9a56);
+    this.sun.intensity = 0.45 + 1.95 * day;
     this.sun.color.setHex(day < 0.3 ? 0x9fb4ff : 0xfff1d6);
     const glow = 1 - day;
     for (const g of this.lanternGlows) (g.material as THREE.SpriteMaterial).opacity = glow * 0.9;
@@ -619,7 +702,7 @@ export class World {
     while (this.guards.length < n) {
       const g = makePerson({ shirt: 0x8a2b2b, seed: 40 + this.guards.length, spear: true });
       const i = this.guards.length;
-      g.position.set((i % 2 ? 1 : -1) * (0.45 + Math.floor(i / 2) * 0.5), 0, GATE_Z - 0.6);
+      g.position.set((i % 2 ? 1 : -1) * (0.45 + Math.floor(i / 2) * 0.5), 0, gateZ(s.wall) - 0.7);
       g.rotation.y = 0;
       this.scene.add(g);
       this.guards.push(g);
@@ -674,19 +757,22 @@ export class World {
     }
   }
 
-  private syncShip(dt: number) {
+  private syncWagon(dt: number) {
     const s = this.game.state;
-    const wantDocked = (s.phase === 'build' && s.shipAt !== null) || s.phase === 'offer' || (s.dep.active && s.dep.closedAtH === null && s.dep.source === 'well');
-    const goal = wantDocked ? 19.5 : 70;
-    this.shipZ += (goal - this.shipZ) * Math.min(1, dt * (wantDocked ? 0.9 : 0.25));
-    this.ship.position.set(2.6, -0.3 + Math.sin(this.clockT * 1.3) * 0.06, this.shipZ);
-    this.ship.rotation.z = Math.sin(this.clockT * 0.9) * 0.03;
-    this.ship.visible = this.shipZ < 66;
+    const coming = (s.phase === 'build' && s.shipAt !== null) || (s.offerIn !== null && s.offerIn < 6) || s.phase === 'offer';
+    const staying = s.dep.active && s.dep.closedAtH === null;
+    const goal = coming || staying ? gateZ(s.wall) + 3.2 : 70;
+    const before = this.wagonZ;
+    this.wagonZ += Math.sign(goal - this.wagonZ) * Math.min(Math.abs(goal - this.wagonZ), dt * (goal < this.wagonZ ? 9 : 6));
+    this.wagon.position.set(1.8, Math.abs(Math.sin(this.clockT * 9)) * (before !== this.wagonZ ? 0.04 : 0), this.wagonZ);
+    this.wagon.rotation.y = goal < this.wagonZ || this.wagonZ === goal ? Math.PI : 0;
+    this.wagon.visible = this.wagonZ < 66;
   }
 
   private drainFx() {
     const fx = this.game.fx.splice(0);
     for (const e of fx) {
+      this.onFx(e);
       switch (e.type) {
         case 'dose':
           this.dose();
@@ -716,4 +802,51 @@ export class World {
       }
     }
   }
+}
+
+/** Grass with soft patches, so the ground doesn't look like flat plastic. */
+function grassTexture(base = '#7cc35a', repeat = 4): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  const r = rng(11);
+  const tones = ['#74ba52', '#86cc62', '#6fb34e', '#8fd468', '#7abf58'];
+  for (let i = 0; i < 260; i++) {
+    const x = r() * 512;
+    const y = r() * 512;
+    const rad = 8 + r() * 34;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    const col = tones[Math.floor(r() * tones.length)];
+    g.addColorStop(0, col);
+    g.addColorStop(1, col + '00');
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = g;
+    for (const [ox, oy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 0.5;
+  for (let i = 0; i < 900; i++) {
+    ctx.strokeStyle = r() < 0.5 ? '#66a947' : '#98da72';
+    ctx.lineWidth = 1.2;
+    const x = r() * 512;
+    const y = r() * 512;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 4);
+    ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = 4;
+  return t;
 }

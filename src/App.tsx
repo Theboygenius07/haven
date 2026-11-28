@@ -12,6 +12,8 @@ import { Sheet } from './ui/Sheet';
 import { Title } from './ui/Title';
 import { hush, speak } from './ui/speech';
 import { useGame } from './ui/useGame';
+import { renderThumbs } from './scene/thumbs';
+import { sfx, unlockAudio } from './ui/sound';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -27,10 +29,16 @@ export default function App() {
   const [failed, setFailed] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [readAloud, setReadAloud] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   selectPlot = setSel;
 
   useEffect(() => {
-    preload((d, t) => setProgress(d / t)).catch(() => setFailed(true));
+    preload((d, t) => setProgress(Math.min(0.99, d / t)))
+      .then(() => {
+        renderThumbs(['castle', 'farm', 'house', 'market', 'tower', 'barracks', 'healer', 'field', 'well', 'stall']);
+        setProgress(1);
+      })
+      .catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
@@ -42,7 +50,21 @@ export default function App() {
       setFailed(true);
       return;
     }
-    w.onPick = (plot) => setSel(plot);
+    w.onPick = (plot) => {
+      sfx('click');
+      setSel(plot);
+    };
+    w.onFx = (e) => {
+      if (e.type === 'built') sfx('build');
+      if (e.type === 'arrow') sfx('arrow');
+      if (e.type === 'stopped') sfx('poof');
+      if (e.type === 'through') sfx('sad');
+      if (e.type === 'quest') {
+        sfx('quest');
+        setToast(e.text);
+        window.setTimeout(() => setToast(null), 2200);
+      }
+    };
     w.start();
     setWorld(w);
     return () => w.dispose();
@@ -51,7 +73,23 @@ export default function App() {
   // Read the steward's lines aloud if the player turned it on.
   useEffect(() => {
     if (readAloud && s.steward) speak(s.steward.text);
+    if (s.steward?.key === 'raid') sfx('horn');
+    if (s.steward?.key === 'clear') sfx('cheer');
   }, [s.steward?.n, readAloud]);
+
+  // Sound can only start after the first tap; every button clicks.
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    const click = (e: Event) => {
+      if ((e.target as HTMLElement).closest('button:not(.coin-bubble)')) sfx('click');
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('click', click);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('click', click);
+    };
+  }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
 
   // Close the panel when the phase changes.
@@ -95,6 +133,11 @@ export default function App() {
           {sel && <Sheet game={game} plot={sel} onClose={() => setSel(null)} />}
           <Restock game={game} />
           <EndBanner game={game} />
+          {toast && (
+            <div className="toast" role="status">
+              <span aria-hidden>⭐</span> Quest complete: {toast}
+            </div>
+          )}
         </>
       )}
       {s.phase === 'offer' && <Offer game={game} />}

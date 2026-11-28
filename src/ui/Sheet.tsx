@@ -2,10 +2,13 @@
 
 import { Coin } from './Coin';
 import { useState } from 'react';
-import { KINDS, TUNE, plotById } from '../game/config';
+import { KINDS, TUNE, WALLS, plotById } from '../game/config';
 import type { Game } from '../game/game';
 import { Ledger } from './Ledger';
 import { useGame } from './useGame';
+import { BIcon } from './BIcon';
+import { flyCoins } from './juice';
+import { sfx } from './sound';
 
 export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClose: () => void }) {
   const s = useGame(game);
@@ -35,7 +38,14 @@ export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClo
       <>
         <p className="blurb">{k.blurb}</p>
         {b.stored >= 1 && (
-          <button className="btn gold" onClick={() => game.collect(plot)}>
+          <button
+            className="btn gold"
+            onClick={(e) => {
+              flyCoins(e.currentTarget, Math.floor(b.stored));
+              sfx('coin');
+              game.collect(plot);
+            }}
+          >
             Collect <Coin /> {Math.floor(b.stored)}
           </button>
         )}
@@ -43,6 +53,17 @@ export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClo
           <button className="btn primary" disabled={s.coins < cost} onClick={() => game.build(plot)}>
             Level up to {b.level + 1} · <Coin /> {cost}
           </button>
+        )}
+        {b.kind === 'castle' && s.mode === 'kingdom' && s.wall < WALLS.length && (
+          <div className="wall-up">
+            <div>
+              <b>Move the palisade out</b>
+              <span>{b.level > s.wall ? 'Claim more land for new buildings.' : `Needs castle level ${s.wall + 1}.`}</span>
+            </div>
+            <button className="btn primary" disabled={!game.canExtendWall()} onClick={() => game.extendWall()}>
+              <Coin /> {WALLS[s.wall].cost}
+            </button>
+          </div>
         )}
         {b.kind === 'tower' && (
           <Upgrade game={game} kind="bows" label="Longbows" desc="Arrows fly further and hit harder." />
@@ -60,7 +81,7 @@ export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClo
   return (
     <div className="sheet" role="dialog" aria-label={k.name}>
       <div className="sheet-h">
-        <span className="sheet-icon" aria-hidden>{k.icon}</span>
+        <span className="sheet-icon"><BIcon kind={b?.kind ?? p.kind} size={72} /></span>
         <h2>
           {k.name}
           {b && b.kind !== 'well' && b.kind !== 'stall' && <small> · Level {b.level}</small>}

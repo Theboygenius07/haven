@@ -45,6 +45,8 @@ export interface Plot {
   z: number;
   /** Facing, in radians. */
   rot?: number;
+  /** Which palisade ring has to be built before this plot can be used (Kingdom mode). */
+  ring?: number;
 }
 
 /** Map units are metres. The island is a circle of radius ~15 centred on 0,0. */
@@ -57,14 +59,37 @@ export const PLOTS: Plot[] = [
   { id: 'house3', kind: 'house', x: -3.8, z: 2.8, rot: Math.PI / 2 },
   { id: 'house4', kind: 'house', x: 3.8, z: 2.8, rot: -Math.PI / 2 },
   { id: 'market', kind: 'market', x: 7.5, z: 0 },
-  { id: 'tower1', kind: 'tower', x: -2.4, z: 9.6 },
-  { id: 'tower2', kind: 'tower', x: 2.4, z: 9.6 },
-  { id: 'barracks', kind: 'barracks', x: -5.5, z: 7.2 },
+  { id: 'tower1', kind: 'tower', x: -2.6, z: 10.4 },
+  { id: 'tower2', kind: 'tower', x: 2.6, z: 10.4 },
+  { id: 'barracks', kind: 'barracks', x: -5.8, z: 8.2 },
   { id: 'healer', kind: 'healer', x: -5, z: -8 },
   { id: 'field', kind: 'field', x: 6.2, z: -7.5 },
   { id: 'square', kind: 'well', x: 0, z: 0.4 },
   { id: 'stall', kind: 'stall', x: 6.6, z: 3.2 },
+  // Land you can claim in Kingdom mode by moving the palisade out.
+  { id: 'farm3', kind: 'farm', x: -12.4, z: -2, ring: 2 },
+  { id: 'house5', kind: 'house', x: -9.2, z: -9.4, ring: 2, rot: Math.PI / 4 },
+  { id: 'house6', kind: 'house', x: 9.4, z: -9.2, ring: 2, rot: -Math.PI / 4 },
+  { id: 'market2', kind: 'market', x: 12.2, z: 4, ring: 2 },
+  { id: 'house7', kind: 'house', x: -10.4, z: 7.6, ring: 2, rot: Math.PI / 3 },
+  { id: 'tower3', kind: 'tower', x: -2.6, z: 14.4, ring: 2 },
+  { id: 'tower4', kind: 'tower', x: 2.6, z: 14.4, ring: 2 },
+  { id: 'farm4', kind: 'farm', x: 15.6, z: -4, ring: 3 },
+  { id: 'house8', kind: 'house', x: -14.6, z: -8.6, ring: 3, rot: Math.PI / 3 },
+  { id: 'house9', kind: 'house', x: 0, z: -15.6, ring: 3 },
+  { id: 'field2', kind: 'field', x: -15, z: 4.4, ring: 3 },
+  { id: 'tower5', kind: 'tower', x: -2.6, z: 18.4, ring: 3 },
+  { id: 'tower6', kind: 'tower', x: 2.6, z: 18.4, ring: 3 },
 ];
+
+/** The palisade rings. Kingdom mode can move the wall out to claim more land. */
+export const WALLS = [
+  { r: 12.4, cost: 0 },
+  { r: 16.4, cost: 150 },
+  { r: 20.4, cost: 320 },
+];
+/** Where the gate stands for a given wall level (1, 2 or 3). */
+export const gateZ = (wall: number) => WALLS[Math.max(0, Math.min(WALLS.length, wall) - 1)].r;
 
 export const plotById = (id: string): Plot => {
   const p = PLOTS.find((q) => q.id === id);
@@ -72,15 +97,14 @@ export const plotById = (id: string): Plot => {
   return p;
 };
 
-/** The road peddlers walk at night: from the docks, through the gate, to the square. */
+/** The road peddlers walk at night: from the far border, through the gate, to the square. */
 export const ROAD: [number, number][] = [
-  [0, 15.5],
-  [0, 11.5],
-  [0, 7.6],
+  [0, 34],
+  [0, 22],
+  [0, 12],
   [0, 3.4],
   [0, 1.6],
 ];
-export const GATE_Z = 7.6;
 
 export const TUNE = {
   startCoins: 20,
@@ -108,7 +132,7 @@ export const TUNE = {
 
   // Combat
   peddlerHp: 4,
-  peddlerSpeed: 1.15,
+  peddlerSpeed: 1.7,
   towerRange: [4.6, 5.8],
   towerDamage: [1, 2],
   towerCooldown: 1.0,

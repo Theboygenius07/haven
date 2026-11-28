@@ -3,7 +3,7 @@
 // You have 2 scouts, so you have to choose what to check.
 
 import { useState } from 'react';
-import { EMISSARY, SOURCES } from '../game/content';
+import { EMISSARY_NAME, seasonContent } from '../game/content';
 import type { Game } from '../game/game';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
@@ -12,9 +12,10 @@ export function Offer({ game }: { game: Game }) {
   const s = useGame(game);
   const [reply, setReply] = useState<string | null>(null);
   const left = 2 - s.offer.checked.length;
+  const C = seasonContent(s.season);
 
   const choose = (c: 'accept' | 'decline') => {
-    const line = c === 'accept' ? EMISSARY.thanks : EMISSARY.refused;
+    const line = c === 'accept' ? C.thanks : C.refused;
     setReply(line);
     speakIf(line);
     window.setTimeout(() => game.decide(c), 2600);
@@ -28,13 +29,13 @@ export function Offer({ game }: { game: Game }) {
             <span>V</span>
           </div>
           <div className="envoy-text">
-            <div className="who">{EMISSARY.name}</div>
-            {(reply ? [reply] : EMISSARY.pitch).map((l) => (
+            <div className="who">{EMISSARY_NAME}{s.season > 1 ? ` · Season ${s.season}` : ''}</div>
+            {(reply ? [reply] : C.pitch).map((l) => (
               <p key={l}>{l}</p>
             ))}
           </div>
           {canSpeak() && (
-            <button className="icon-btn" onClick={() => speak(reply ?? EMISSARY.pitch)} aria-label="Read aloud">
+            <button className="icon-btn" onClick={() => speak(reply ?? C.pitch)} aria-label="Read aloud">
               🔊
             </button>
           )}
@@ -50,7 +51,7 @@ export function Offer({ game }: { game: Game }) {
               </span>
             </div>
             <div className="sources">
-              {SOURCES.map((src) => {
+              {C.sources.map((src) => {
                 const open = s.offer.checked.includes(src.id);
                 return (
                   <div key={src.id} className={`source ${open ? 'open' : ''}`}>

@@ -2,7 +2,7 @@
 // Watchtower archers shoot from range; spear guards hold them at the gate.
 // Pure logic, no rendering. Positions are distances along ROAD.
 
-import { GATE_Z, ROAD, TUNE } from './config';
+import { ROAD, TUNE } from './config';
 
 export interface Peddler {
   id: number;
@@ -17,6 +17,8 @@ export interface Peddler {
 
 export interface Defences {
   towers: { x: number; z: number }[];
+  /** Where the gate is (it moves out when the palisade grows). */
+  gateZ: number;
   bows: number; // 0 or 1
   spears: number; // 0 or 1
   guards: number; // spear guards at the gate
@@ -43,18 +45,18 @@ const SEGS = ROAD.slice(1).map((p, i) => {
 });
 export const ROAD_LENGTH = SEGS.reduce((n, s) => n + s.len, 0);
 
-/** Distance along the road at which the gate stands. */
-export const GATE_S = (() => {
+/** Distance along the road at which a gate at `gateZ` stands. */
+export function gateS(gateZ: number): number {
   let s = 0;
   for (const seg of SEGS) {
-    if ((seg.a[1] - GATE_Z) * (seg.b[1] - GATE_Z) <= 0) {
-      const f = (seg.a[1] - GATE_Z) / (seg.a[1] - seg.b[1] || 1);
+    if ((seg.a[1] - gateZ) * (seg.b[1] - gateZ) <= 0) {
+      const f = (seg.a[1] - gateZ) / (seg.a[1] - seg.b[1] || 1);
       return s + f * seg.len;
     }
     s += seg.len;
   }
   return ROAD_LENGTH / 2;
-})();
+}
 
 /** World position of a point `s` metres along the road. */
 export function roadPoint(s: number): [number, number] {
@@ -97,6 +99,7 @@ export function stepRaid(r: RaidState, def: Defences, dt: number): RaidEvent[] {
   }
 
   const guardsUp = def.guards > 0;
+  const GATE_S = gateS(def.gateZ);
   for (const p of r.peddlers) {
     p.t += dt;
     if (p.state !== 'walk') continue;
