@@ -304,7 +304,8 @@ p { margin: 0; }
   display: flex; align-items: center; gap: var(--s1); min-height: var(--tap); padding: 0 var(--s3); border: 0; border-radius: var(--r-md);
   font-size: var(--t-lg); font-weight: 800; animation: bob 1.4s ease-in-out infinite;
 }
-.coin-bubble { background: var(--surface); border: 1px solid var(--line); }
+.coin-bubble { min-height: 52px; min-width: 64px; justify-content: center; font-size: var(--t-xl); background: var(--surface); border: 2px solid var(--gold); animation: none; }
+.coin-bubble::before { content: ''; position: absolute; inset: -10px; } /* a bigger target than it looks */
 .coin-bubble b, .patient-badge b { font-family: var(--display); font-weight: 400; }
 .patient-badge { background: var(--surface); border: 1px solid var(--primary); color: var(--primary-press); }
 .quest-arrow { pointer-events: none; color: var(--ink); animation: bob 0.8s ease-in-out infinite; }

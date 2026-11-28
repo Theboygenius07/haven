@@ -17,10 +17,10 @@ const built = (s: State, plot: string) => !!s.buildings[plot];
 
 export const BUILD_QUESTS: Quest[] = [
   { id: 'farm', text: 'Build a farm', plot: 'farm1', done: (s) => built(s, 'farm1'), reward: 0 },
-  { id: 'collect', text: 'Tap the coins to collect them', plot: 'farm1', done: (s) => s.collected > 0, reward: 5 },
-  { id: 'house', text: 'Build a house for more people', plot: 'house1', done: (s) => built(s, 'house1'), reward: 5 },
-  { id: 'market', text: 'Build a market', plot: 'market', done: (s) => built(s, 'market'), reward: 10 },
-  { id: 'tower', text: 'Build a watchtower by the road', plot: 'tower1', done: (s) => built(s, 'tower1'), reward: 10 },
+  { id: 'collect', text: 'Tap the coins to collect them', plot: 'farm1', done: (s) => s.collected > 0, reward: 10 },
+  { id: 'house', text: 'Build a house for more people', plot: 'house1', done: (s) => built(s, 'house1'), reward: 15 },
+  { id: 'market', text: 'Build a market', plot: 'market', done: (s) => built(s, 'market'), reward: 20 },
+  { id: 'tower', text: 'Build a watchtower by the road', plot: 'tower1', done: (s) => built(s, 'tower1'), reward: 20 },
   { id: 'castle', text: 'Level up your castle', plot: 'castle', done: (s) => s.buildings.castle.level >= 2, reward: 20 },
 ];
 

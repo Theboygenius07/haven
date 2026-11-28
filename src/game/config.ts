@@ -107,7 +107,9 @@ export const ROAD: [number, number][] = [
 ];
 
 export const TUNE = {
-  startCoins: 20,
+  startCoins: 40,
+  /** Buildings make coins this many times faster while you set up, before VYBE arrives. */
+  buildRush: 1.8,
   startCitizens: 3,
   citizensPerHouse: 3,
   /** Real seconds per game hour once the clock is running. */

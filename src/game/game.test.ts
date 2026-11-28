@@ -197,6 +197,16 @@ describe('presenter shortcuts', () => {
     expect(g.state.phase).toBe('offer');
   });
 
+  it("Bram's tutorial tip changes as soon as a step is done", () => {
+    const g = new Game();
+    g.start();
+    g.tick(0.1);
+    expect(g.state.steward?.key).toBe('welcome');
+    g.build('farm1');
+    g.tick(0.1);
+    expect(g.state.steward?.key).toBe('q-collect');
+  });
+
   it('demo jumps work from the paused menu', () => {
     const g = new Game();
     g.start();

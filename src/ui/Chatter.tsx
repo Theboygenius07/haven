@@ -58,7 +58,8 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
 
   const add = (id: number, tapped: boolean) => {
     const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 5200 : 2800), tapped };
-    setBubbles((bs) => [...bs.filter((x) => x.battle || x.id !== id).slice(-2), b]);
+    // One passing remark at a time; tapped people always get to answer.
+    setBubbles((bs) => [...bs.filter((x) => x.battle || (x.id !== id && (tapped || x.tapped))).slice(-2), b]);
   };
 
   useEffect(() => {
@@ -68,17 +69,33 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
       add(id, true);
     };
     const off = world.addFrameListener(() => {
+      // Place each bubble over its speaker, then nudge any that would overlap upwards.
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
+      const shown: { el: HTMLDivElement; x: number; y: number }[] = [];
       for (const b of list.current) {
         const el = refs.current.get(b.key);
         const pos = b.battle ? world.unitPos(b.id) : world.citizenPos(b.id);
         if (!el) continue;
-        if (!pos) {
+        const p = pos && world.project(pos[0], pos[1], pos[2]);
+        if (!p || !p.on) {
           el.style.visibility = 'hidden';
           continue;
         }
-        const p = world.project(pos[0], pos[1], pos[2]);
-        el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-        el.style.visibility = p.on ? 'visible' : 'hidden';
+        shown.push({ el, x: p.x, y: p.y });
+      }
+      shown.sort((a, b) => b.y - a.y);
+      for (const it of shown) {
+        const w = it.el.offsetWidth;
+        const h = it.el.offsetHeight + 6;
+        let y = it.y;
+        for (let tries = 0; tries < 6; tries++) {
+          const hit = placed.find((o) => Math.abs(o.x - it.x) < (o.w + w) / 2 && y > o.y - o.h && y - h < o.y);
+          if (!hit) break;
+          y = hit.y - hit.h;
+        }
+        placed.push({ x: it.x, y, w, h });
+        it.el.style.transform = `translate(${it.x}px, ${y}px) translate(-50%, -100%)`;
+        it.el.style.visibility = 'visible';
       }
     });
     // Someone says something every few seconds.

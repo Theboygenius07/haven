@@ -785,7 +785,8 @@ export class Game {
     for (const b of Object.values(s.buildings)) {
       const k = KINDS[b.kind];
       if (!k.rate) continue;
-      const boost = b.kind === 'farm' ? farmMultiplier(s.boosts, s.hour) : 1;
+      // The opening goes quicker, so the story arrives while it's still fresh.
+      const boost = (b.kind === 'farm' ? farmMultiplier(s.boosts, s.hour) : 1) * (s.phase === 'build' ? TUNE.buildRush : 1);
       b.stored = Math.min(k.cap * b.level * boost, b.stored + k.rate * b.level * prod * boost * dt);
       if (s.autoCollect && b.stored >= Math.min(10, k.cap * b.level * 0.5)) {
         const amount = Math.floor(b.stored);
@@ -1156,7 +1157,9 @@ export class Game {
     // A newer tutorial hint replaces an older one that hasn't been shown yet.
     if (key.startsWith('q-')) s.lines = s.lines.filter((l) => !l.key.startsWith('q-'));
     s.lines.push({ key, text });
-    if (!s.steward || this.lineAge > 1.2) this.nextLine();
+    // A tutorial hint is out of date the moment the next one arrives, so it goes straight away.
+    const hint = (k?: string) => k === 'welcome' || !!k?.startsWith('q-');
+    if (!s.steward || this.lineAge > 1.2 || (hint(key) && hint(s.steward.key))) this.nextLine();
   }
   private lineAge = 0;
   private nextLine() {

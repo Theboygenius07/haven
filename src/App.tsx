@@ -55,8 +55,8 @@ export default function App() {
   const [audioReady, setAudioReady] = useState(false);
   const [setup, setSetup] = useState<Mode | null>(null);
   const [hub, setHub] = useState(false);
-  // Presenter mode (open the game with ?demo, or press Shift+D) adds the
-  // presenter menu to Pause: the learning moments and the story jumps.
+  // Presenter mode (open the game with ?demo, or press Shift+D) adds story
+  // jumps to the pause menu, for demos.
   const [presenter, setPresenter] = useState(() => new URLSearchParams(location.search).has('demo') || readSetting('presenter') === 'on');
   const [learn, setLearn] = useState<HubChoice | null>(null);
   const lastSuper = useRef(0);
@@ -234,6 +234,7 @@ export default function App() {
   ) : hub ? (
     <Hub
       game={game}
+      presenter={presenter}
       onClose={closeHub}
       onPick={(c) => {
         if (c === 'inspect') game.practiceCrates();
@@ -305,7 +306,7 @@ export default function App() {
           <Chatter game={game} world={world} />
           <Hud
             game={game}
-            onMenu={presenter ? openHub : undefined}
+            onMenu={openHub}
             readAloud={readAloud}
             onReadAloud={() => {
               if (readAloud) hush();
