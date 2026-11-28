@@ -100,9 +100,10 @@ export const TUNE = {
   // Dependence (see dependence.ts for how these are used)
   dosesPerRestock: 4,
   freeDays: 2,
-  standingOrderAfter: 3,
-  toleranceGainPerDose: 0.04,
-  toleranceLossPerHour: 0.009,
+  standingOrderAfter: 4,
+  toleranceGainPerDose: 0.03,
+  maxTolerance: 0.85,
+  toleranceLossPerHour: 0.014,
   declineShare: 1 / 3,
 
   // Combat

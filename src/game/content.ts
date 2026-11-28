@@ -47,7 +47,7 @@ export const SOURCES: Source[] = [
     id: 'coast',
     icon: '🧭',
     title: 'Scouts on the coast',
-    says: 'They said every kingdom has one. We looked. Most kingdoms don\'t.',
+    says: 'They said every kingdom has one. We looked. 8 in 10 kingdoms have never had one.',
     who: 'Your own people, who checked for themselves.',
     trust: 'high',
   },
@@ -64,6 +64,11 @@ export const SOURCES: Source[] = [
 /** Your steward comments as things change. They never notice the problem. */
 export const STEWARD: Record<string, string> = {
   welcome: 'Welcome, ruler! Clearhaven is small, but it is ours. Tap the glowing plot to build a farm.',
+  'q-collect': 'Your farm is earning! Tap the coins to put them in the treasury.',
+  'q-house': 'More people means more help. Build a house.',
+  'q-market': 'A market will bring in more coins.',
+  'q-tower': 'Every kingdom needs eyes on the road from the docks. Build a watchtower.',
+  'q-castle': 'Clearhaven is growing. Level up your castle!',
   ship: 'A ship with pink sails is coming in. Someone wants to meet you.',
   buzz: 'The people love the clouds! Everyone is smiling.',
   more: 'They are popping to the well a lot more now. Must be the new flavour.',
@@ -74,7 +79,7 @@ export const STEWARD: Record<string, string> = {
   skipped: 'No clouds today. The people are not happy about it.',
   broke: 'The treasury is too low to pay VYBE. There will be no clouds today.',
   closed: 'Done. VYBE is furious. Their peddlers will come up the road at night. And our people will feel it for a few days.',
-  withdrawal: 'It is hard for them right now. It should get easier each day.',
+  withdrawal: 'The first days are the hardest. It gets easier each day.',
   support: 'A Healer\'s House would help them. So would something else to do, like a Games Field.',
   raid: 'Peddlers on the road from the docks! Watch the gate.',
   through: 'One got through. A few people had a cloud, and the cravings started again.',
@@ -96,20 +101,20 @@ export const SIGNS: Record<SignId, { icon: string; kingdom: string; josh: string
   },
   more: {
     icon: '🔁',
-    kingdom: 'They needed clouds more often, and each one did less.',
+    kingdom: 'They went to the well more often, and each cloud did less.',
     josh: 'Josh started using it more often, even on his own.',
     name: 'Tolerance',
-    real: 'The body gets used to nicotine, so it takes more to feel the same.',
+    real: 'The brain gets used to nicotine, so the buzz fades and it starts to feel like topping up just to feel normal.',
   },
   grumpy: {
     icon: '😠',
     kingdom: 'When the clouds ran out, people got snappy.',
     josh: 'Josh gets irritated when he runs out.',
     name: 'Cravings',
-    real: 'Feeling irritable or restless without it is the body wanting nicotine back.',
+    real: 'Going without can make you irritable, restless or low, with strong cravings. That is withdrawal.',
   },
   paying: {
-    icon: '🪙',
+    icon: '💰',
     kingdom: 'The free clouds stopped. You started paying.',
     josh: 'Now Josh buys his own.',
     name: 'Free, then paid',
@@ -127,7 +132,41 @@ export const SIGNS: Record<SignId, { icon: string; kingdom: string; josh: string
 export const HELP = {
   title: 'If you want to stop, or you are worried about a friend',
   lines: [
-    'Talk to an adult you trust, your school nurse or your GP.',
-    'Free NHS stop smoking services can help with vaping too.',
+    'Talk to an adult you trust, your school nurse, a GP or a pharmacist.',
+    'Or contact FRANK in confidence: call 0300 123 6600 or text 82111.',
   ],
 };
+
+/** Real facts behind the game, checked against UK sources on 28 November 2026. */
+export const FACTS: { text: string; source: string; url: string }[] = [
+  {
+    text: 'Most young people don\'t vape. In 2026, about 8 in 10 of 11 to 17 year olds in Great Britain had never tried it.',
+    source: 'ASH, Youth vaping fact sheet 2026',
+    url: 'https://ash.org.uk/uploads/youth-vaping-fact-sheet-2026-FINAL.pdf',
+  },
+  {
+    text: 'When Trading Standards tested vapes sold as nicotine-free, about 1 in 8 actually contained nicotine.',
+    source: 'National Trading Standards, March 2025',
+    url: 'https://www.nationaltradingstandards.uk/news/warning-issued-about-nicotine-free-vapes/',
+  },
+  {
+    text: 'Teenage brains are still developing and may be more sensitive to nicotine, which can make it easier to get hooked.',
+    source: 'NHS, Young people and vaping',
+    url: 'https://www.nhs.uk/better-health/quit-smoking/help-others-quit/young-people-and-vaping',
+  },
+  {
+    text: 'Withdrawal is usually worst in the first week, especially the first 3 days, then fades.',
+    source: 'NHS, Managing nicotine withdrawal',
+    url: 'https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/managing-nicotine-withdrawal-symptoms',
+  },
+  {
+    text: 'When a craving hits: slow breaths, a quick walk, keep your hands busy, and remember it will pass.',
+    source: 'NHS, How to quit vaping',
+    url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/vaping-to-quit-smoking/how-to-quit-vaping/',
+  },
+  {
+    text: 'If you smoke, vaping is much safer. If you don\'t smoke, don\'t vape. Vaping is not risk-free.',
+    source: 'Chief Medical Officer for England, 2023',
+    url: 'https://www.gov.uk/government/speeches/chief-medical-officer-for-england-on-vaping',
+  },
+];

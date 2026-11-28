@@ -28,7 +28,7 @@ export function normalMood(tolerance: number): number {
 
 /** The ceiling cravings can reach. Support (healer, games field) lowers it. */
 export function cravingCap(tolerance: number, support: number): number {
-  return 100 * tolerance * (1 - support);
+  return 80 * tolerance * (1 - support);
 }
 
 /** How fast cravings build per hour without a dose. */
@@ -89,7 +89,7 @@ export function stepDependence(d: DepState, hours: number, supplyOn: boolean, su
       d.supply -= 1;
       d.buzz = buzzStrength(d.tol);
       d.craving = 0;
-      d.tol = Math.min(1, d.tol + TUNE.toleranceGainPerDose);
+      d.tol = Math.min(TUNE.maxTolerance, d.tol + TUNE.toleranceGainPerDose);
       d.untilDose = doseInterval(d.tol);
       res.dosed = true;
     } else {
@@ -115,7 +115,7 @@ export function stepDependence(d: DepState, hours: number, supplyOn: boolean, su
 export function relapse(d: DepState): void {
   d.buzz = buzzStrength(d.tol);
   d.craving = 0;
-  d.tol = Math.min(1, d.tol + TUNE.toleranceGainPerDose * 1.5);
+  d.tol = Math.min(TUNE.maxTolerance, d.tol + TUNE.toleranceGainPerDose * 1.5);
   d.untilDose = doseInterval(d.tol);
 }
 

@@ -125,6 +125,15 @@ export class Game {
   private listeners = new Set<() => void>();
   private version = 0;
   private lastSampleH = -1;
+  /** The clock only tells React about changes ~10 times a second. */
+  private emitIn = 0;
+  private tickChanged(dt: number) {
+    this.emitIn -= dt;
+    if (this.emitIn <= 0) {
+      this.emitIn = 0.1;
+      this.changed();
+    }
+  }
 
   // ---------- subscription (React reads through useSyncExternalStore) ----------
   subscribe = (fn: () => void) => {
@@ -174,7 +183,10 @@ export class Game {
     const kind = plotById(plot).kind;
     const costs = KINDS[kind].cost;
     const idx = b ? b.level : 0;
-    return idx < costs.length ? costs[idx] : null;
+    if (idx >= costs.length) return null;
+    // Your first farm is free; after that farms cost coins like everything else.
+    if (kind === 'farm' && !b && Object.values(this.state.buildings).some((x) => x.kind === 'farm')) return 25;
+    return costs[idx];
   }
   /** Can this plot be built on (or upgraded) right now? */
   available(plot: string): boolean {
@@ -319,7 +331,7 @@ export class Game {
   tick(dtReal: number) {
     const s = this.state;
     if (s.paused || s.phase === 'title' || s.phase === 'offer' || s.phase === 'end') return;
-    if (s.dep.pending) return; // waiting for the ruler to answer
+    if (s.dep.pending || s.ending) return; // waiting for the ruler, or the story is over
     const dt = Math.min(0.1, dtReal) * s.speed;
 
     this.produce(dt);
@@ -330,9 +342,10 @@ export class Game {
         if (s.shipAt <= 0) {
           s.shipAt = null;
           s.phase = 'offer';
+          this.changed();
         }
       }
-      this.changed();
+      this.tickChanged(dt);
       return;
     }
 
@@ -344,8 +357,9 @@ export class Game {
     this.stepDep(hours);
     this.stepRaid(dt);
     this.sample();
-    this.checkEnd();
-    this.changed();
+    const ended = this.checkEnd();
+    if (ended || s.dep.pending) this.changed();
+    else this.tickChanged(dt);
   }
 
   private produce(dt: number) {
@@ -454,15 +468,20 @@ export class Game {
     });
   }
 
-  private checkEnd() {
+  /** Returns true when the game has just ended. */
+  private checkEnd(): boolean {
     const s = this.state;
-    if (s.ending) return;
+    if (s.ending) return false;
     if (s.dep.closedAtH !== null && s.nights > 0 && !s.raid && D.isRecovered(s.dep.s)) {
       s.ending = 'clear';
       this.say('clear', true);
-    } else if (day(s.hour) >= TUNE.lastDay) {
-      s.ending = 'time';
+      return true;
     }
+    if (day(s.hour) >= TUNE.lastDay) {
+      s.ending = 'time';
+      return true;
+    }
+    return false;
   }
 
   private checkQuests() {
@@ -473,6 +492,8 @@ export class Game {
       s.coins += q.reward;
       this.fx.push({ type: 'quest', text: q.text });
       s.questIndex++;
+      const next = BUILD_QUESTS[s.questIndex];
+      if (next) this.say(`q-${next.id}`);
     }
     if (s.questIndex >= BUILD_QUESTS.length && s.shipAt === null) {
       s.shipAt = 2.5;

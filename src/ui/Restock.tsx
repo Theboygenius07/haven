@@ -1,0 +1,41 @@
+// Each morning VYBE's cart asks to restock. Saying yes is easy; saying no
+// means grumpy people. After a few yeses the steward stops asking you.
+
+import { Coin } from './Coin';
+import type { Game } from '../game/game';
+import { day } from '../game/game';
+import { useGame } from './useGame';
+
+export function Restock({ game }: { game: Game }) {
+  const s = useGame(game);
+  const p = s.dep.pending;
+  if (!p) return null;
+  const well = s.dep.source === 'well';
+  const hooked = game.hookedCount();
+  const short = s.coins < p.price;
+  return (
+    <div className="modal-wrap soft">
+      <div className="restock" role="dialog" aria-label="Restock">
+        <div className="rs-top">
+          <span className="rs-icon" aria-hidden>🛒</span>
+          <div>
+            <div className="who">Day {day(s.hour)}, morning</div>
+            <h2>VYBE's cart is here</h2>
+          </div>
+        </div>
+        <p>
+          {well ? 'Restock the Cloud Well for today?' : 'Let the VYBE stall restock today?'} {hooked} of your people want it.
+        </p>
+        <div className="price">{p.price === 0 ? 'Free today' : <><Coin /> {p.price}</>}</div>
+        <div className="row">
+          <button className="btn" onClick={() => game.answerRestock(false)}>
+            Not today
+          </button>
+          <button className="btn pink" disabled={short} onClick={() => game.answerRestock(true)}>
+            {short ? 'Not enough coins' : 'Yes, restock'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

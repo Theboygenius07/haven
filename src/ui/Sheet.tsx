@@ -1,0 +1,155 @@
+// The panel that opens when you tap a plot or a building.
+
+import { Coin } from './Coin';
+import { useState } from 'react';
+import { KINDS, TUNE, plotById } from '../game/config';
+import type { Game } from '../game/game';
+import { Ledger } from './Ledger';
+import { useGame } from './useGame';
+
+export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClose: () => void }) {
+  const s = useGame(game);
+  const p = plotById(plot);
+  const b = s.buildings[plot];
+  const k = KINDS[b?.kind ?? p.kind];
+  const cost = game.costOf(plot);
+  const can = game.available(plot);
+
+  let body;
+  if (b && (b.kind === 'well' || b.kind === 'stall')) {
+    body = <SourcePanel game={game} onClose={onClose} />;
+  } else if (!b) {
+    body = can ? (
+      <>
+        <p className="blurb">{k.blurb}</p>
+        <button className="btn primary big" disabled={s.coins < (cost ?? 0)} onClick={() => game.build(plot) && onClose()}>
+          Build {cost ? <>· <Coin /> {cost}</> : '· Free'}
+        </button>
+        {s.coins < (cost ?? 0) && <p className="hint">You need {cost! - Math.floor(s.coins)} more coins. Collect from your farm and market.</p>}
+      </>
+    ) : (
+      <p className="blurb">{s.phase === 'build' ? 'Finish your quests to unlock this spot.' : 'Not available yet.'}</p>
+    );
+  } else {
+    body = (
+      <>
+        <p className="blurb">{k.blurb}</p>
+        {b.stored >= 1 && (
+          <button className="btn gold" onClick={() => game.collect(plot)}>
+            Collect <Coin /> {Math.floor(b.stored)}
+          </button>
+        )}
+        {cost !== null && can && (
+          <button className="btn primary" disabled={s.coins < cost} onClick={() => game.build(plot)}>
+            Level up to {b.level + 1} · <Coin /> {cost}
+          </button>
+        )}
+        {b.kind === 'tower' && (
+          <Upgrade game={game} kind="bows" label="Longbows" desc="Arrows fly further and hit harder." />
+        )}
+        {b.kind === 'barracks' && (
+          <>
+            <p className="hint">{TUNE.spearGuards[b.level]} spear guards hold the gate at night.</p>
+            <Upgrade game={game} kind="spears" label="Iron spears" desc="Guards hit twice as hard." />
+          </>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="sheet" role="dialog" aria-label={k.name}>
+      <div className="sheet-h">
+        <span className="sheet-icon" aria-hidden>{k.icon}</span>
+        <h2>
+          {k.name}
+          {b && b.kind !== 'well' && b.kind !== 'stall' && <small> · Level {b.level}</small>}
+        </h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
+      </div>
+      {body}
+    </div>
+  );
+}
+
+function Upgrade({ game, kind, label, desc }: { game: Game; kind: 'bows' | 'spears'; label: string; desc: string }) {
+  const s = useGame(game);
+  const have = s.upgrades[kind] > 0;
+  const cost = TUNE.upgradeCost[kind];
+  return (
+    <div className="upgrade">
+      <div>
+        <b>{label}</b>
+        <span>{desc}</span>
+      </div>
+      <button className="btn" disabled={have || s.coins < cost || s.phase !== 'play'} onClick={() => game.buyUpgrade(kind)}>
+        {have ? 'Done ✓' : <><Coin /> {cost}</>}
+      </button>
+    </div>
+  );
+}
+
+/** The Cloud Well or the VYBE stall: where the ruler can see what's going on. */
+function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
+  const s = useGame(game);
+  const [confirm, setConfirm] = useState(false);
+  const d = s.dep;
+  const hooked = game.hookedCount();
+  return (
+    <>
+      <div className="facts-row">
+        <div>
+          <b>{hooked}</b>
+          <span>of {s.citizens.length} people use it</span>
+        </div>
+        <div>
+          <b>{Math.max(0, d.s.supply)}</b>
+          <span>clouds left today</span>
+        </div>
+        <div>
+          <b><Coin /> {d.paid}</b>
+          <span>paid to VYBE</span>
+        </div>
+      </div>
+      <div className="ledger-box">
+        <div className="lg-title">
+          How your people feel <span className="key mood">● now</span> <span className="key normal">┄ normal for them</span>
+        </div>
+        <Ledger samples={s.samples} height={110} />
+      </div>
+      {d.standingOrder && (
+        <div className="standing">
+          <span>🔄 Standing order with VYBE: <b>ON</b></span>
+          <button className="btn small" onClick={() => game.cancelStandingOrder()}>
+            Turn off
+          </button>
+        </div>
+      )}
+      {!confirm ? (
+        <button className="btn danger" onClick={() => setConfirm(true)}>
+          Close it for good
+        </button>
+      ) : (
+        <div className="confirm">
+          <p>Your people will find the first days hard, and VYBE will fight back. Close it?</p>
+          <div className="row">
+            <button className="btn" onClick={() => setConfirm(false)}>
+              Not yet
+            </button>
+            <button
+              className="btn danger"
+              onClick={() => {
+                game.closeSupply();
+                onClose();
+              }}
+            >
+              Close it
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
