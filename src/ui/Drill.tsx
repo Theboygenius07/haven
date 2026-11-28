@@ -44,6 +44,7 @@ export function Drill({ game, onClose }: { game: Game; onClose: () => void }) {
             )}
           </span>
         </div>
+        {s.drills.done === 0 && picked === null && <p className="drill-why">Saying no is a skill you can practise. Pick what you would say. Great answers train a free Spear guard.</p>}
         <div>
           <div className="drill-who">{card.who}</div>
           <p className="drill-says">"{card.says}"</p>

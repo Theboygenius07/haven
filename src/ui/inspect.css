@@ -18,3 +18,4 @@
 .ins-actions .btn { flex: 1; }
 .ins-note { margin: 0; font-size: 14px; font-weight: 700; color: #1b4a85; background: #eaf3ff; border-radius: 12px; padding: 8px 12px; }
 @media (max-width: 640px) { .ins-body { grid-template-columns: 1fr; } }
+.ins-why { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.45; background: var(--surface-2, #e8efe1); border-radius: 12px; padding: 10px 14px; }

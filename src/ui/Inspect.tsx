@@ -30,6 +30,11 @@ export function Inspect({ game, onClose }: { game: Game; onClose: () => void }) 
             ✕
           </button>
         </div>
+        {s.inspected.done === 0 && !result && (
+          <p className="ins-why">
+            Your army captured VYBE's supply crates. Trading Standards checks every vape against the law. Look at the box, check it against the list, then decide: legal or illegal?
+          </p>
+        )}
         <div className="ins-body">
           <div className="box" aria-label={`VYBE ${crate.flavour}`}>
             {crate.claim && <span className="box-claim">{crate.claim}</span>}

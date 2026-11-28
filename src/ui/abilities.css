@@ -9,3 +9,4 @@
 .ability:active:not(:disabled) { transform: scale(0.94); }
 @keyframes ability-ready { 50% { transform: translateY(-3px); } }
 .super-pop { position: fixed; z-index: 50; pointer-events: none; font-family: 'Lilita One', sans-serif; font-size: 22px; color: #ffd23f; -webkit-text-stroke: 1px #2b2233; }
+.sr-warn { margin: 0; font-weight: 800; color: #ffd7cf; }

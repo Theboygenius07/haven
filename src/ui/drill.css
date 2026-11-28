@@ -13,3 +13,4 @@
 .drill-cta { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: #f1f6e6; border-radius: 14px; padding: 10px 12px; }
 .drill-cta div { display: grid; }
 .drill-cta span { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.drill-why { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.45; color: var(--ink-2); }

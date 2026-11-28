@@ -31,8 +31,11 @@ export function ScoutReport({ game, onTrain }: { game: Game; onTrain: () => void
           );
         })}
       </div>
+      {game.armySize() === 0 ? (
+        <p className="sr-warn">{game.state.buildings.barracks ? 'You have no soldiers! Train some now.' : 'You have no army! Build a Barracks first.'}</p>
+      ) : null}
       <button className="btn primary small" onClick={onTrain}>
-        ⚔️ Train your army
+        {game.state.buildings.barracks ? 'Train your army' : 'Build a Barracks'}
       </button>
     </div>
   );
@@ -145,7 +148,7 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
               onInspect();
             }}
           >
-            🔍 Inspect {s.crates} seized crate{s.crates === 1 ? '' : 's'}
+            Check the {s.crates} crate{s.crates === 1 ? '' : 's'} your army captured
           </button>
         ) : (
           <button className="btn primary big" onClick={() => game.closeReport()}>
