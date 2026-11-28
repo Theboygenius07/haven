@@ -4,17 +4,28 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { NAMES } from '../game/clinic';
+import type { UnitKind } from '../game/battle';
 import { CHATTER } from '../game/content';
 import type { Game } from '../game/game';
 import type { World } from '../scene/World';
 import { sfx } from './sound';
 
-const SHOUTS = ['Free sample!', "Everyone's got one!", 'Just flavoured air!', 'Bubblegum! Mango Ice!', "Don't be left out!", "First one's on us!"];
+/** What each side shouts in battle: VYBE's tactics, and the skills that beat them. */
+const SHOUTS: Partial<Record<UnitKind, string[]>> = {
+  sampler: ['Free sample!', 'Just try one!', "First one's on us!"],
+  flavour: ['Mango Ice! So sweet!', 'Bubblegum flavour!', "It's only flavoured air!"],
+  bard: ["Everyone's doing it!", "Don't be left out!", '#cloudlife'],
+  spear: ["No thanks, I'm good!", 'Not today!'],
+  archer: ["It's got nicotine in it!", 'Read the label!'],
+  rider: ["Most people don't vape!", 'Check the real numbers!'],
+};
 
 interface Bubble {
   key: number;
-  /** A citizen, or a VYBE peddler on the road. */
+  /** A citizen, or a unit in battle (one of VYBE's, or one of yours). */
   peddler?: boolean;
+  battle?: boolean;
+  ours?: boolean;
   id: number;
   text: string;
   until: number;
@@ -46,7 +57,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
 
   const add = (id: number, tapped: boolean) => {
     const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 5200 : 2800), tapped };
-    setBubbles((bs) => [...bs.filter((x) => x.peddler || x.id !== id).slice(-2), b]);
+    setBubbles((bs) => [...bs.filter((x) => x.battle || x.id !== id).slice(-2), b]);
   };
 
   useEffect(() => {
@@ -58,7 +69,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
     const off = world.addFrameListener(() => {
       for (const b of list.current) {
         const el = refs.current.get(b.key);
-        const pos = b.peddler ? world.peddlerPos(b.id) : world.citizenPos(b.id);
+        const pos = b.battle ? world.unitPos(b.id) : world.citizenPos(b.id);
         if (!el) continue;
         if (!pos) {
           el.style.visibility = 'hidden';
@@ -75,11 +86,12 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
       setBubbles((bs) => bs.filter((b) => b.until > now));
       const s = game.state;
       if (s.paused || (s.phase !== 'play' && s.phase !== 'build')) return;
-      const walking = s.raid?.peddlers.filter((p) => p.state === 'walk') ?? [];
-      if (walking.length && Math.random() < 0.8) {
-        const p = walking[Math.floor(Math.random() * walking.length)];
-        const b: Bubble = { key: ++n.current, peddler: true, id: p.id, text: SHOUTS[Math.floor(Math.random() * SHOUTS.length)], until: performance.now() + 2200, tapped: false };
-        setBubbles((bs) => [...bs.slice(-3), b]);
+      const fighting = s.battle?.units.filter((u) => (u.state === 'move' || u.state === 'fight') && SHOUTS[u.kind]) ?? [];
+      if (fighting.length) {
+        const u = fighting[Math.floor(Math.random() * fighting.length)];
+        const lines = SHOUTS[u.kind]!;
+        const b: Bubble = { key: ++n.current, peddler: !u.ours, ours: u.ours, battle: true, id: u.id, text: lines[Math.floor(Math.random() * lines.length)], until: performance.now() + 2000, tapped: false };
+        setBubbles((bs) => [...bs.slice(-4), b]);
         return;
       }
       const ids = world.visibleCitizens();
@@ -100,7 +112,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
             if (el) refs.current.set(b.key, el);
             else refs.current.delete(b.key);
           }}
-          className={`bubble ${b.tapped ? 'tapped' : ''} ${b.peddler ? 'vybe' : ''}`}
+          className={`bubble ${b.tapped ? 'tapped' : ''} ${b.peddler ? 'vybe' : ''} ${b.ours ? 'ours' : ''}`}
         >
           {b.tapped && <b>{NAMES[b.id % NAMES.length]}</b>}
           {b.text}

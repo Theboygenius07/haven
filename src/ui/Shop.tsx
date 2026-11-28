@@ -2,16 +2,17 @@
 // Every item says what it does in one short line.
 
 import { useState } from 'react';
-import { KINDS, Kind, TUNE, WALLS } from '../game/config';
+import { KINDS, Kind, WALLS } from '../game/config';
 import type { Game } from '../game/game';
 import { BOOSTS } from '../game/shop';
 import { BIcon } from './BIcon';
 import { Coin } from './Coin';
 import { sfx } from './sound';
 import { useGame } from './useGame';
+import { Army } from './Army';
 
 const BUILDABLE: Kind[] = ['house', 'farm', 'market', 'tower', 'barracks', 'healer', 'field'];
-type Tab = 'build' | 'power' | 'healer';
+type Tab = 'build' | 'army' | 'power' | 'healer';
 
 export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => void; onBuilt: (plot: string) => void }) {
   const s = useGame(game);
@@ -34,6 +35,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
           {(
             [
               ['build', '🏗️ Build'],
+              ['army', '⚔️ Army'],
               ['power', '⚡ Power-ups'],
               ['healer', "💚 Healer's shelf"],
             ] as [Tab, string][]
@@ -44,6 +46,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
           ))}
         </div>
 
+        {tab === 'army' && <Army game={game} />}
         <div className="shop-grid">
           {tab === 'build' && <Expand game={game} />}
           {tab === 'build' &&
@@ -81,13 +84,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
                 </div>
               );
             })}
-          {tab === 'build' && (
-            <>
-              <Upgrade game={game} icon="🏹" name="Longbows" desc="Arrows fly further and hit harder." kind="bows" needs="tower1" needsText="Build a watchtower first" />
-              <Upgrade game={game} icon="🔱" name="Iron spears" desc="Your gate guards hit twice as hard." kind="spears" needs="barracks" needsText="Build a barracks first" />
-            </>
-          )}
-          {tab !== 'build' &&
+          {(tab === 'power' || tab === 'healer') &&
             BOOSTS.filter((b) => b.tab === tab).map((b) => {
               const active = s.boosts.find((x) => x.id === b.id && x.until > s.hour);
               return (
@@ -110,31 +107,6 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
         </div>
         {tab === 'healer' && <p className="shop-note">These are real ways people make cravings easier: something to chew, keeping busy, and talking to someone who listens.</p>}
       </div>
-    </div>
-  );
-}
-
-function Upgrade(props: { game: Game; icon: string; name: string; desc: string; kind: 'bows' | 'spears'; needs: string; needsText: string }) {
-  const s = useGame(props.game);
-  const have = s.upgrades[props.kind] > 0;
-  const cost = TUNE.upgradeCost[props.kind];
-  const can = !!s.buildings[props.needs];
-  return (
-    <div className="item">
-      <span className="item-icon" aria-hidden>
-        {props.icon}
-      </span>
-      <b>{props.name}</b>
-      <p>{props.desc}</p>
-      {have ? (
-        <span className="sold">Done ✓</span>
-      ) : !can ? (
-        <span className="sold">{props.needsText}</span>
-      ) : (
-        <button className="btn primary" disabled={s.coins < cost} onClick={() => props.game.buyUpgrade(props.kind)}>
-          <Coin /> {cost}
-        </button>
-      )}
     </div>
   );
 }

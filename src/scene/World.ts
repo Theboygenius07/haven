@@ -2,11 +2,11 @@
 // Owns the camera controls (drag, pinch, wheel, keys) and tapping on plots.
 
 import * as THREE from 'three';
-import { PLOTS, ROAD, TUNE, WALLS, gateZ, plotById } from '../game/config';
+import { PLOTS, ROAD, WALLS, gateZ, plotById } from '../game/config';
 import { FxEvent, Game, clock } from '../game/game';
-import { roadPoint } from '../game/raid';
 import { ModelName, model } from './assets';
 import { PINK, makeBuilding } from './buildings';
+import { ArmyView } from './army';
 import { Arrows, Puffs, softTexture } from './fx';
 import { animateWalk, makeBadge, makePerson } from './people';
 
@@ -27,11 +27,6 @@ interface Walker {
   hit: THREE.Mesh;
   grumpy: THREE.Sprite;
   happy: THREE.Sprite;
-}
-
-interface PeddlerView {
-  g: THREE.Group;
-  gone: number;
 }
 
 const SKY = {
@@ -57,7 +52,6 @@ export class World {
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
   onPick: (plot: string) => void = () => {};
   onCitizen: (id: number) => void = () => {};
-  onPeddler: (id: number) => void = () => {};
   private goal: { x: number; z: number; dist: number } | null = null;
   /** Called after every frame, for HTML overlays that follow 3D points. */
   private frameFns = new Set<() => void>();
@@ -78,8 +72,7 @@ export class World {
   private buildings = new Map<string, { g: THREE.Group; key: string; born: number }>();
   private pads = new Map<string, THREE.Mesh>();
   private walkers: Walker[] = [];
-  private peddlers = new Map<number, PeddlerView>();
-  private guards: THREE.Group[] = [];
+  private army = new ArmyView((x, z) => this.puffs.spawn(x, 0.4, z, PINK, 10, 0.9, 0.8));
   private archers = new Map<string, THREE.Group>();
   private lanternGlows: THREE.Sprite[] = [];
   private haze: THREE.Sprite[] = [];
@@ -123,7 +116,7 @@ export class World {
     sc.near = 1;
     sc.far = 90;
     this.sun.shadow.bias = -0.0005;
-    this.scene.add(this.hemi, this.sun, this.puffs.group, this.arrows.group);
+    this.scene.add(this.hemi, this.sun, this.puffs.group, this.arrows.group, this.army.group);
 
     this.buildLand();
     this.buildPads();
@@ -331,7 +324,6 @@ export class World {
     this.palisade = g;
     this.scene.add(g);
     // Guards move to the new gate.
-    this.guards.forEach((gd, i) => gd.position.set((i % 2 ? 1 : -1) * (0.45 + Math.floor(i / 2) * 0.5), 0, R - 0.7));
     if (grew) for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       this.puffs.spawn(Math.cos(a) * R, 0.6, Math.sin(a) * R, 0xffffff, 2, 1.0, 0.7);
@@ -465,9 +457,9 @@ export class World {
     if (!w || !w.g.visible) return null;
     return [w.x, 1.05, w.z];
   }
-  peddlerPos(id: number): [number, number, number] | null {
-    const v = this.peddlers.get(id);
-    return v && v.gone === 0 ? [v.g.position.x, 1.2, v.g.position.z] : null;
+  /** Where a battle unit is, for shouts. */
+  unitPos(id: number): [number, number, number] | null {
+    return this.army.unitPos(id);
   }
   visibleCitizens(): number[] {
     return this.walkers.filter((w) => w.g.visible).map((w) => w.id);
@@ -477,15 +469,6 @@ export class World {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const peds = this.raycaster.intersectObjects([...this.peddlers.values()].map((v) => v.g), true);
-    if (peds.length) {
-      let o: THREE.Object3D | null = peds[0].object;
-      while (o && o.userData.peddler === undefined) o = o.parent;
-      if (o) {
-        this.onPeddler(o.userData.peddler as number);
-        return;
-      }
-    }
     const people = this.raycaster.intersectObjects(this.walkers.filter((w) => w.g.visible).map((w) => w.hit), false);
     if (people.length) {
       const w = this.walkers.find((x) => x.hit === people[0].object)!;
@@ -816,71 +799,17 @@ export class World {
     this.puffs.spawn(src.x, 1.2, src.z, PINK, 10, 0.9, 0.6);
   }
 
+  /** Archers on each watchtower, and the armies. */
   private syncDefence(dt: number) {
     const s = this.game.state;
-    // Spear guards at the gate, one per barracks level.
-    const n = TUNE.spearGuards[s.buildings.barracks?.level ?? 0];
-    while (this.guards.length < n) {
-      const g = makePerson({ shirt: 0x8a2b2b, seed: 40 + this.guards.length, spear: true });
-      const i = this.guards.length;
-      g.position.set((i % 2 ? 1 : -1) * (0.45 + Math.floor(i / 2) * 0.5), 0, gateZ(s.wall) - 0.7);
-      g.rotation.y = 0;
-      this.scene.add(g);
-      this.guards.push(g);
-    }
-    // Archers stand on each tower.
     for (const p of PLOTS) {
-      if (p.kind !== 'tower') continue;
-      const built = !!s.buildings[p.id];
-      let a = this.archers.get(p.id);
-      if (built && !a) {
-        a = makePerson({ shirt: 0x2f6b3a, seed: p.x > 0 ? 3 : 9 });
-        a.position.set(p.x, 2.62, p.z);
-        a.rotation.y = 0;
-        this.scene.add(a);
-        this.archers.set(p.id, a);
-      }
+      if (p.kind !== 'tower' || !s.buildings[p.id] || this.archers.has(p.id)) continue;
+      const a = makePerson({ shirt: 0x2f6b3a, seed: p.x > 0 ? 3 : 9 });
+      a.position.set(p.x, 2.62, p.z);
+      this.scene.add(a);
+      this.archers.set(p.id, a);
     }
-
-    // Peddlers on the road.
-    const seen = new Set<number>();
-    for (const pd of s.raid?.peddlers ?? []) {
-      seen.add(pd.id);
-      let v = this.peddlers.get(pd.id);
-      if (!v) {
-        const g = new THREE.Group();
-        g.userData.peddler = pd.id;
-        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial());
-        hit.position.y = 0.4;
-        hit.visible = false;
-        g.add(hit);
-        const person = makePerson({ shirt: PINK, seed: pd.id * 5 });
-        const cart = model('town/cart', { w: 0.8, tint: PINK });
-        cart.position.set(0, 0, -0.55);
-        g.add(person, cart);
-        this.scene.add(g);
-        v = { g, gone: 0 };
-        this.peddlers.set(pd.id, v);
-      }
-      const [x, z] = roadPoint(pd.s);
-      v.g.position.set(x, 0, z);
-      v.g.rotation.y = Math.PI;
-      animateWalk(v.g.children[1] as THREE.Group, this.clockT * 10 + pd.id, pd.state === 'walk');
-      if (pd.state !== 'walk') {
-        v.gone += dt;
-        v.g.scale.setScalar(Math.max(0.01, 1 - v.gone * 1.6));
-      } else v.g.scale.setScalar(1);
-    }
-    for (const [id, v] of this.peddlers) {
-      if (!seen.has(id) || v.gone > 0.7) {
-        this.scene.remove(v.g);
-        this.peddlers.delete(id);
-      }
-    }
-    for (const g of this.guards) {
-      const spear = g.userData.spear as THREE.Group | undefined;
-      if (spear) spear.position.z += (0.02 - spear.position.z) * Math.min(1, dt * 10);
-    }
+    this.army.sync(s, dt, this.camera, this.clockT);
   }
 
   private syncWagon(dt: number) {
@@ -909,25 +838,25 @@ export class World {
           break;
         }
         case 'arrow':
-          this.arrows.fire(new THREE.Vector3(e.from[0], 3.0, e.from[1]), new THREE.Vector3(e.to[0], 0.4, e.to[1]));
+          this.arrows.fire(new THREE.Vector3(...e.from), new THREE.Vector3(e.to[0], 0.45, e.to[1]));
           break;
-        case 'spear':
-          for (const g of this.guards) {
-            const spear = g.userData.spear as THREE.Group | undefined;
-            if (spear) spear.position.z = -0.25;
-          }
+        case 'fogshot':
+          this.army.fogShot(e.from, e.to);
+          break;
+        case 'hit':
+          this.puffs.spawn(e.at[0], 0.5, e.at[1], 0xffffff, 1, 0.25, 0.7);
+          break;
+        case 'ko':
+          this.puffs.spawn(e.at[0], 0.4, e.at[1], e.ours ? 0xffffff : PINK, 7, 0.6, 0.85);
+          break;
+        case 'gate':
+          this.puffs.spawn((Math.random() - 0.5) * 2, 0.6, gateZ(this.game.state.wall) + 0.3, 0xd2ac72, 2, 0.4, 0.7);
           break;
         case 'coins': {
           const p = plotById(e.plot);
           this.puffs.spawn(p.x, 1.4, p.z, 0xffd23f, Math.min(6, 2 + Math.floor(e.amount / 6)), 0.3, 1);
           break;
         }
-        case 'stopped':
-          this.puffs.spawn(e.at[0], 0.5, e.at[1], 0xffffff, 6, 0.6, 0.8);
-          break;
-        case 'through':
-          this.puffs.spawn(e.at[0], 0.6, e.at[1], PINK, 12, 0.8, 0.8);
-          break;
         default:
           break;
       }

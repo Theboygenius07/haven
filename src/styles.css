@@ -234,7 +234,6 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .title h1 { margin: 0; font-size: clamp(44px, 9vw, 64px); line-height: 1; color: var(--ink); }
 .tag { margin: 0 0 6px; font-size: 19px; font-weight: 800; color: var(--ink-2); }
 .controls { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); font-weight: 700; }
-.credit { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); margin: 0; font-size: 12px; color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 640px) {
@@ -423,11 +422,7 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .confetti { position: fixed; top: 0; width: 9px; height: 14px; border-radius: 2px; z-index: 60; pointer-events: none; }
 .chatter .bubble.vybe { background: var(--pink); color: #fff; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 16px; }
 .chatter .bubble.vybe::after { border-top-color: var(--pink); }
-.raid-banner { position: absolute; top: 124px; left: 50%; transform: translateX(-50%); background: #1b2441; color: #fff; padding: 10px 16px; border-radius: 999px;
   font-weight: 700; box-shadow: var(--shadow); display: flex; gap: 8px; align-items: center; white-space: nowrap; animation: pop .3s ease-out; }
-.raid-banner b { color: #ffd23f; }
-.rb-count { background: rgba(255,255,255,.12); border-radius: 999px; padding: 2px 10px; margin-left: 4px; }
-@media (max-width: 640px) { .raid-banner { top: 160px; font-size: 13px; white-space: normal; width: calc(100vw - 24px); justify-content: center; } }
 
 /* shop */
 .shop-btn { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 22px;
@@ -495,8 +490,6 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .vc-facts li { background: #fff; border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 15px; line-height: 1.4; animation: pop .3s ease-out; }
 @media (max-width: 640px) { .vc-body { grid-template-columns: 1fr; } .vape-art { max-height: 34vh; } }
 .real { margin: 0; background: #eaf3ff; color: #1b4a85; border-radius: 12px; padding: 8px 12px; font-weight: 700; font-size: 14px; line-height: 1.4; }
-.rb-real { display: block; font-size: 12px; opacity: .85; font-weight: 700; }
-.raid-banner { flex-wrap: wrap; justify-content: center; white-space: normal; max-width: min(640px, calc(100vw - 24px)); border-radius: 22px; }
 .vape-recap { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
 .vape-recap .vape-art { max-height: 280px; }
 .vape-recap h3 { font-family: 'Lilita One', sans-serif; font-weight: 400; margin: 12px 0 6px; font-size: 20px; }
@@ -535,3 +528,49 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .star-row { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; font-weight: 700; font-size: 14px; }
 .star-row small { color: var(--ink-2); font-weight: 800; }
 .star-row.done { color: var(--gold-d); }
+.chatter .bubble.ours { background: #2f5fb3; color: #fff; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 16px; }
+.chatter .bubble.ours::after { border-top-color: #2f5fb3; }
+
+/* battles */
+.scout-report { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); background: #1b2441; color: #fff;
+  border-radius: 18px; padding: 10px 14px; display: grid; gap: 8px; box-shadow: var(--shadow); animation: pop .3s ease-out; justify-items: center; text-align: center; }
+.sr-head { font-size: 15px; }
+.sr-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.sr-chip { background: rgba(255,255,255,.12); border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 16px; }
+.sr-chip small { font-size: 12px; opacity: .8; font-weight: 700; }
+.battle-banner { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); background: #2a1430; color: #fff; padding: 10px 16px; border-radius: 18px;
+  box-shadow: var(--shadow); display: grid; justify-items: center; gap: 4px; animation: pop .3s ease-out; width: min(460px, calc(100vw - 24px)); text-align: center; }
+.battle-banner b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 20px; color: #ffb3dc; }
+.battle-banner small { opacity: .8; font-weight: 700; font-size: 12px; }
+.gate-hp { display: flex; align-items: center; gap: 6px; width: 100%; }
+.gate-hp i { display: block; height: 10px; flex: none; border-radius: 6px; background: linear-gradient(90deg, #e46a4f, #f2b632); transition: width .3s; }
+.meet, .report { width: min(480px, 100%); background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 10px; justify-items: center; text-align: center; animation: pop .3s ease-out; }
+.meet-icon { font-size: 72px; line-height: 1; animation: bob 1.2s ease-in-out infinite; }
+.meet h2, .report h2 { margin: 0; font-size: 28px; }
+.meet-blurb { margin: 0; font-weight: 800; font-size: 17px; }
+.meet-real, .meet-beat { width: 100%; border-radius: 14px; padding: 10px 14px; text-align: left; }
+.meet-real { background: #ffe3f2; }
+.meet-beat { background: #e3f6e6; }
+.meet-real p, .meet-beat p { margin: 4px 0 0; font-weight: 700; font-size: 15px; line-height: 1.4; }
+.report-top { display: flex; gap: 12px; align-items: center; justify-self: start; text-align: left; }
+.report-icon { font-size: 54px; }
+.report-stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.report-stats span { background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 700; box-shadow: 0 2px 0 var(--edge); }
+.lessons { display: grid; gap: 8px; width: 100%; }
+.lesson { display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 14px; padding: 10px 12px; text-align: left; }
+.lesson > span { font-size: 30px; }
+.lesson p { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.4; }
+.real-skill { display: block; color: var(--green-d); margin-top: 2px; }
+
+/* army */
+.army { display: grid; gap: 10px; }
+.army-cap { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-weight: 800; }
+.troops { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.troop { background: #fff; border-radius: 16px; padding: 10px; display: grid; gap: 4px; justify-items: center; text-align: center; box-shadow: 0 3px 0 var(--edge); }
+.troop-icon { font-size: 40px; line-height: 1; }
+.troop b { font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 18px; }
+.troop b small { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; color: var(--ink-2); }
+.troop p { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.troop p.skill { color: var(--green-d); }
+.troop .btn { width: 100%; }
+.upgrades { display: grid; gap: 6px; }

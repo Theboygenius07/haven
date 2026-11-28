@@ -130,17 +130,8 @@ export const TUNE = {
   toleranceLossPerHour: 0.008,
   declineShare: 1 / 3,
 
-  // Combat
-  peddlerHp: 4,
-  peddlerSpeed: 1.7,
+  // Battles (see battle.ts for unit stats)
   towerRange: [4.6, 5.8, 5.8],
   towerDamage: [1, 2, 3],
-  towerCooldown: 1.0,
-  spearDamage: [1, 2],
-  spearCooldown: 0.8,
-  spearGuards: [0, 2, 3],
-  gateHold: 0.25,
-  raidBase: 3,
-  raidSpawnGap: 2.4,
-  upgradeCost: { bows: 45, spears: 35 },
+  upgradeCost: { bows: 45, spears: 35, shields: 40 },
 };

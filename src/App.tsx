@@ -18,8 +18,8 @@ import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
 import { confetti } from './ui/juice';
 import { Boosts, Shop } from './ui/Shop';
-import { REAL } from './game/content';
 import { CheckUp } from './ui/CheckUp';
+import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Battle';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -60,7 +60,6 @@ export default function App() {
       setFailed(true);
       return;
     }
-    w.onPeddler = (id) => game.volley(id);
     w.onPick = (plot) => {
       sfx('click');
       setSel(plot);
@@ -69,8 +68,8 @@ export default function App() {
       if (e.type === 'built') sfx('build');
       if (e.type === 'coins') sfx('coin');
       if (e.type === 'arrow') sfx('arrow');
-      if (e.type === 'stopped') sfx('poof');
-      if (e.type === 'through') sfx('sad');
+      if (e.type === 'ko') sfx('poof');
+      if (e.type === 'fog') sfx('sad');
       if (e.type === 'built' && e.plot === 'castle') confetti();
       if (e.type === 'cured') {
         confetti(40);
@@ -113,11 +112,11 @@ export default function App() {
   }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
 
-  // When a raid starts, look at the gate.
-  const raiding = !!s.raid;
+  // When a battle starts, look at the gate.
+  const fighting = !!s.battle;
   useEffect(() => {
-    if (raiding && world) world.focus(0, gateZ(s.wall) - 1, 30);
-  }, [raiding, world]);
+    if (fighting && world) world.focus(0, gateZ(s.wall) + 3, 30);
+  }, [fighting, world]);
 
   // Close the panel when the phase changes; the camera visits VYBE's wagon during the offer.
   useEffect(() => {
@@ -224,13 +223,10 @@ export default function App() {
           )}
           <Restock game={game} />
           <EndBanner game={game} />
-          {s.raid && (
-            <div className="raid-banner" role="status">
-              <span aria-hidden>🌙</span> Peddlers on the road! <b>Tap them</b> to fire arrows
-              <span className="rb-count">🛡️ {s.stopped} · ☁️ {s.through}</span>
-              <span className="rb-real">🌍 {REAL.peddlers}</span>
-            </div>
-          )}
+          <BattleBanner game={game} />
+          <ScoutReport game={game} onTrain={() => setSel('barracks')} />
+          <MeetEnemy game={game} />
+          <BattleReportCard game={game} />
           {toast && (
             <div className="toast" role="status">
               <span aria-hidden>⭐</span> Quest complete: {toast}

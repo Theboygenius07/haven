@@ -34,7 +34,6 @@ export function Title({ game, progress, failed }: { game: Game; progress: number
         )}
         <p className="controls">Tap to build · Drag to move · Pinch or scroll to zoom</p>
       </div>
-      <p className="credit">3D models by Kenney (CC0) · Made for Beat Modules</p>
     </div>
   );
 }

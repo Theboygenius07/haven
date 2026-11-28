@@ -4,7 +4,7 @@
 import { KINDS, Kind, PLOTS, TUNE, WALLS, gateZ, plotById } from './config';
 import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
-import { Defences, RaidEvent, RaidState, newRaid, raidOver, stepRaid, volley } from './raid';
+import { BattleEvent, BattleSetup, BattleState, ENEMIES, Enemy, TROOPS, Troop, startBattle, stepBattle, waveSummary } from './battle';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
@@ -34,7 +34,7 @@ export interface Sample {
 }
 
 export type FxEvent =
-  | RaidEvent
+  | BattleEvent
   | { type: 'dose' }
   | { type: 'coins'; plot: string; amount: number }
   | { type: 'built'; plot: string }
@@ -88,13 +88,21 @@ export interface State {
     /** You turned VYBE down today: they'll send peddlers tonight. */
     angry: boolean;
   };
-  raid: RaidState | null;
+  /** Tonight's battle against the Cloud Legion, while it's on. */
+  battle: BattleState | null;
+  army: Record<Troop, number>;
+  /** What happened in the last battle, until the player closes it. */
+  report: BattleReport | null;
+  /** Enemy types the player has met (each is explained the first time). */
+  seenEnemies: Enemy[];
+  /** An enemy type to explain right now, if any. */
+  meet: Enemy | null;
   clinic: ClinicState;
   boosts: ActiveBoost[];
   nights: number;
   stopped: number;
   through: number;
-  upgrades: { bows: number; spears: number };
+  upgrades: { bows: number; spears: number; shields: number };
   signs: Record<SignId, number | null>;
   samples: Sample[];
   steward: { key: string; text: string; n: number } | null;
@@ -136,13 +144,17 @@ export function newState(mode: Mode = 'season'): State {
       pending: null,
       angry: false,
     },
-    raid: null,
+    battle: null,
+    army: { spear: 0, archer: 0, rider: 0 },
+    report: null,
+    seenEnemies: [],
+    meet: null,
     clinic: newClinic(),
     boosts: [],
     nights: 0,
     stopped: 0,
     through: 0,
-    upgrades: { bows: 0, spears: 0 },
+    upgrades: { bows: 0, spears: 0, shields: 0 },
     signs: { buzz: null, more: null, grumpy: null, paying: null, auto: null },
     samples: [],
     steward: null,
@@ -290,7 +302,7 @@ export class Game {
     return [
       { label: 'Get everyone off the clouds', done: s.dep.active && hooked === 0 && s.dep.closedAtH !== null, progress: s.dep.active ? `${hooked} hooked` : '' },
       { label: "Help 3 people at the Healer's House", done: s.clinic.cured >= 3, progress: `${Math.min(3, s.clinic.cured)}/3` },
-      { label: 'Let no more than 1 peddler through', done: s.nights > 0 && s.through <= 1, progress: s.nights ? `${s.through} through` : 'no raids yet' },
+      { label: 'Let no more than 1 enemy through', done: s.nights > 0 && s.through <= 1, progress: s.nights ? `${s.through} through` : 'no battles yet' },
     ];
   }
 
@@ -369,6 +381,7 @@ export class Game {
       s.buildings[plot] = { plot, kind: p.kind, level: 1, stored: 0 };
       if (p.kind === 'house') this.addCitizens(plot);
       if (p.kind === 'healer' || p.kind === 'field') this.say('easier', true);
+      if (p.kind === 'barracks') s.army.spear += 2;
     }
     this.fx.push({ type: 'built', plot });
     this.checkQuests();
@@ -467,7 +480,7 @@ export class Game {
     this.changed();
   }
 
-  buyUpgrade(kind: 'bows' | 'spears') {
+  buyUpgrade(kind: 'bows' | 'spears' | 'shields') {
     const s = this.state;
     const cost = TUNE.upgradeCost[kind];
     if (s.upgrades[kind] >= 1 || s.coins < cost) return;
@@ -507,7 +520,8 @@ export class Game {
       offerIn: 40,
       offer: keep.offer,
       dep: keep.dep,
-      raid: null,
+      battle: null,
+      report: null,
       clinic: keep.clinic,
       nights: 0,
       stopped: 0,
@@ -629,7 +643,7 @@ export class Game {
   tick(dtReal: number) {
     const s = this.state;
     if (s.paused || s.phase === 'title' || s.phase === 'offer' || s.phase === 'end') return;
-    if (s.dep.pending || s.ending) return; // waiting for the ruler, or the story is over
+    if (s.dep.pending || s.meet || s.ending) return; // waiting for the ruler, or the story is over
     const dt = Math.min(0.1, dtReal) * s.speed;
 
     this.produce(dt);
@@ -663,7 +677,7 @@ export class Game {
     s.hour += hours;
     this.crossed(before, s.hour);
     this.stepDep(hours);
-    this.stepRaid(dt);
+    this.stepBattle(dt);
     this.sample();
     this.saveIn -= dt;
     if (this.saveIn <= 0) {
@@ -713,8 +727,8 @@ export class Game {
       return (from < target && to >= target) || (from < target + 24 && to >= target + 24);
     };
     if (passed(TUNE.restockHour) && s.dep.active && s.dep.closedAtH === null) this.morningRestock();
-    if (passed(TUNE.nightStart) && (s.dep.closedAtH !== null || s.dep.angry) && !s.raid) {
-      s.raid = newRaid(s.nights);
+    if (passed(TUNE.nightStart) && (s.dep.closedAtH !== null || s.dep.angry) && !s.battle) {
+      s.battle = startBattle(this.battleSetup(), s.nights);
       s.nights++;
       s.dep.angry = false;
       this.say('raid', true);
@@ -804,47 +818,79 @@ export class Game {
     this.say('patient');
   }
 
-  private defences(): Defences {
+  /** What you bring to a battle: troops, towers, the gate and upgrades. */
+  private battleSetup(): BattleSetup {
     const s = this.state;
     const towers = PLOTS.filter((p) => p.kind === 'tower' && s.buildings[p.id]).map((p) => ({ x: p.x, z: p.z }));
-    const barracks = s.buildings.barracks;
     const bows = Math.min(TUNE.towerDamage.length - 1, s.upgrades.bows + boostTotal(s.boosts, s.hour, 'arrows'));
-    return { towers, gateZ: gateZ(s.wall), bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] };
+    return { army: { ...s.army }, towers, gateZ: gateZ(s.wall), gateHp: 140 + 60 * (s.wall - 1), spears: s.upgrades.spears, bows, shields: s.upgrades.shields };
   }
-  private volleyReady = 0;
-  /** Tap a peddler at night to fire at them. */
-  volley(peddlerId: number) {
+
+  // ---------- the army ----------
+  /** Army space: 8 with a barracks, 14 at level 2. */
+  armyCap(): number {
+    const b = this.state.buildings.barracks;
+    return b ? (b.level >= 2 ? 14 : 8) : 0;
+  }
+  armySize(): number {
+    const a = this.state.army;
+    return (Object.keys(a) as Troop[]).reduce((n, k) => n + a[k] * TROOPS[k].space, 0);
+  }
+  canTrain(kind: Troop): boolean {
     const s = this.state;
-    if (!s.raid || performance.now() < this.volleyReady) return;
-    this.volleyReady = performance.now() + 350;
-    for (const e of volley(s.raid, this.defences(), peddlerId)) {
-      this.fx.push(e);
-      if (e.type === 'stopped') s.stopped++;
-    }
+    const t = TROOPS[kind];
+    return !!s.buildings.barracks && !s.battle && s.buildings.castle.level >= t.castle && this.armySize() + t.space <= this.armyCap() && s.coins >= t.cost;
+  }
+  train(kind: Troop): boolean {
+    if (!this.canTrain(kind)) return false;
+    this.state.coins -= TROOPS[kind].cost;
+    this.state.army[kind]++;
+    this.fx.push({ type: 'built', plot: 'barracks' });
+    this.changed();
+    return true;
+  }
+  /** What the scouts say is coming tonight, if VYBE is angry. */
+  scoutReport(): Partial<Record<Enemy, number>> | null {
+    const s = this.state;
+    if (s.battle || !(s.dep.angry || s.dep.closedAtH !== null)) return null;
+    return waveSummary(s.nights);
+  }
+  closeReport() {
+    this.state.report = null;
+    this.changed();
+  }
+  closeMeet() {
+    this.state.meet = null;
     this.changed();
   }
 
-  private stepRaid(dt: number) {
+  private stepBattle(dt: number) {
     const s = this.state;
-    if (!s.raid) return;
-    const ev = stepRaid(s.raid, this.defences(), dt);
-    for (const e of ev) {
+    const b = s.battle;
+    if (!b) return;
+    for (const e of stepBattle(b, this.battleSetup(), dt)) {
       this.fx.push(e);
-      if (e.type === 'stopped') s.stopped++;
-      if (e.type === 'through') {
+      if (e.type === 'new-enemy' && !s.seenEnemies.includes(e.kind)) {
+        s.seenEnemies.push(e.kind);
+        s.meet = e.kind;
+      }
+      if (e.type === 'fog') {
+        // A cloud landed in town: someone new gets hooked.
         s.through++;
         D.relapse(s.dep.s);
-        // They sell to someone new: another citizen gets hooked.
         const inCare = new Set(s.clinic.ward.map((w) => w.citizenId));
         const target = s.citizens.find((c) => !c.hooked && !inCare.has(c.id));
         if (target) target.hooked = true;
-        this.say('through', true);
+        s.coins = Math.max(0, s.coins - 5);
       }
     }
-    if (raidOver(s.raid)) {
-      const anyThrough = s.raid.peddlers.some((p) => p.state === 'through');
-      s.raid = null;
-      if (!anyThrough) this.say('held', true);
+    if (b.over) {
+      s.stopped += b.defeated;
+      s.coins += b.loot;
+      for (const k of Object.keys(b.lost) as Troop[]) s.army[k] = Math.max(0, s.army[k] - b.lost[k]);
+      s.report = makeReport(b);
+      s.battle = null;
+      this.say(b.over === 'held' ? 'held' : 'through', true);
     }
   }
 
@@ -865,7 +911,7 @@ export class Game {
   private checkEnd(): boolean {
     const s = this.state;
     if (s.ending) return false;
-    if (s.dep.closedAtH !== null && s.nights > 0 && !s.raid && this.hookedCount() === 0) {
+    if (s.dep.closedAtH !== null && s.nights > 0 && !s.battle && this.hookedCount() === 0) {
       s.ending = 'clear';
       this.say('clear', true);
       return true;
@@ -920,3 +966,23 @@ export class Game {
 }
 
 export { SIGN_ORDER };
+
+export interface BattleReport {
+  held: boolean;
+  defeated: number;
+  lost: Record<Troop, number>;
+  loot: number;
+  /** What got through, and the troop (and real-life skill) that beats it. */
+  lessons: { enemy: Enemy; troop: Troop | 'tower' }[];
+}
+
+function makeReport(b: BattleState): BattleReport {
+  const lessons: BattleReport['lessons'] = [];
+  for (const k of Object.keys(b.leaked) as Enemy[]) {
+    const troop = (Object.keys(TROOPS) as Troop[]).find((t) => TROOPS[t].beats === k);
+    lessons.push({ enemy: k, troop: troop ?? 'tower' });
+  }
+  return { held: b.over === 'held', defeated: b.defeated, lost: { ...b.lost }, loot: b.loot, lessons };
+}
+
+export { ENEMIES, TROOPS };

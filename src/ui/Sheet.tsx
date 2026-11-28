@@ -2,7 +2,7 @@
 
 import { Coin } from './Coin';
 import { useState } from 'react';
-import { KINDS, TUNE, WALLS, plotById } from '../game/config';
+import { KINDS, WALLS, plotById } from '../game/config';
 import type { Game } from '../game/game';
 import { Ledger } from './Ledger';
 import { useGame } from './useGame';
@@ -11,6 +11,7 @@ import { flyCoins } from './juice';
 import { sfx } from './sound';
 import { SYMPTOMS } from '../game/clinic';
 import { REAL } from '../game/content';
+import { Army } from './Army';
 
 export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void }) {
   const s = useGame(game);
@@ -68,15 +69,8 @@ export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Gam
           </div>
         )}
         {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} onCheckUp={onCheckUp} />}
-        {b.kind === 'tower' && (
-          <Upgrade game={game} kind="bows" label="Longbows" desc="Arrows fly further and hit harder." />
-        )}
-        {b.kind === 'barracks' && (
-          <>
-            <p className="hint">{TUNE.spearGuards[b.level]} spear guards hold the gate at night.</p>
-            <Upgrade game={game} kind="spears" label="Iron spears" desc="Guards hit twice as hard." />
-          </>
-        )}
+        {b.kind === 'barracks' && <Army game={game} />}
+        {b.kind === 'tower' && <p className="hint">Archers on this tower shoot at the Cloud Legion. Towers are best against 💨 Fog Cannons.</p>}
       </>
     );
   }
@@ -94,23 +88,6 @@ export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Gam
         </button>
       </div>
       {body}
-    </div>
-  );
-}
-
-function Upgrade({ game, kind, label, desc }: { game: Game; kind: 'bows' | 'spears'; label: string; desc: string }) {
-  const s = useGame(game);
-  const have = s.upgrades[kind] > 0;
-  const cost = TUNE.upgradeCost[kind];
-  return (
-    <div className="upgrade">
-      <div>
-        <b>{label}</b>
-        <span>{desc}</span>
-      </div>
-      <button className="btn" disabled={have || s.coins < cost || s.phase !== 'play'} onClick={() => game.buyUpgrade(kind)}>
-        {have ? 'Done ✓' : <><Coin /> {cost}</>}
-      </button>
     </div>
   );
 }

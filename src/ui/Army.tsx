@@ -1,0 +1,85 @@
+// Training your army: one card per troop, with what it beats and the
+// real-life skill it stands for. Used in the Barracks panel and the shop.
+
+import { ENEMIES, TROOPS, Troop } from '../game/battle';
+import { TUNE } from '../game/config';
+import type { Game } from '../game/game';
+import { Coin } from './Coin';
+import { sfx } from './sound';
+import { useGame } from './useGame';
+
+const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: string; name: string; desc: string }[] = [
+  { kind: 'spears', icon: '⚔️', name: 'Iron spears', desc: 'Spear guards and Riders hit harder.' },
+  { kind: 'bows', icon: '🎯', name: 'Longbows', desc: 'Archers and towers hit harder and reach further.' },
+  { kind: 'shields', icon: '🛡️', name: 'Shields', desc: 'All your troops can take more hits.' },
+];
+
+export function Army({ game }: { game: Game }) {
+  const s = useGame(game);
+  if (!s.buildings.barracks) return <p className="hint">Build a Barracks to train an army.</p>;
+  const size = game.armySize();
+  const cap = game.armyCap();
+  return (
+    <div className="army">
+      <div className="army-cap">
+        <span>Army</span>
+        <div className="rec-bar">
+          <i style={{ width: `${(size / cap) * 100}%` }} />
+        </div>
+        <b>
+          {size}/{cap}
+        </b>
+      </div>
+      <div className="troops">
+        {(Object.keys(TROOPS) as Troop[]).map((k) => {
+          const t = TROOPS[k];
+          const locked = s.buildings.castle.level < t.castle;
+          return (
+            <div key={k} className="troop">
+              <span className="troop-icon" aria-hidden>
+                {t.icon}
+              </span>
+              <b>
+                {t.name} <small>×{s.army[k]}</small>
+              </b>
+              <p>
+                Beats {ENEMIES[t.beats].icon} {ENEMIES[t.beats].name}s
+              </p>
+              <p className="skill">{t.skill}</p>
+              {locked ? (
+                <span className="sold">Castle level {t.castle} needed</span>
+              ) : (
+                <button className="btn primary small" disabled={!game.canTrain(k)} onClick={() => sfx(game.train(k) ? 'build' : 'sad')}>
+                  Train · <Coin /> {t.cost}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="upgrades">
+        {UPGRADES.map((u) => {
+          const have = s.upgrades[u.kind] > 0;
+          const cost = TUNE.upgradeCost[u.kind];
+          return (
+            <div key={u.kind} className="upgrade">
+              <div>
+                <b>
+                  {u.icon} {u.name}
+                </b>
+                <span>{u.desc}</span>
+              </div>
+              <button className="btn" disabled={have || s.coins < cost || s.phase !== 'play'} onClick={() => game.buyUpgrade(u.kind)}>
+                {have ? 'Done ✓' : (
+                  <>
+                    <Coin /> {cost}
+                  </>
+                )}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

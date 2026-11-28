@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { TUNE } from './config';
 import * as D from './dependence';
 import { Game, day } from './game';
-import { ROAD_LENGTH, gateS, newRaid, raidOver, roadPoint, stepRaid } from './raid';
 
 /** Run the game for `seconds` of real time, answering restocks with `yes`. */
 function run(g: Game, seconds: number, yes: (g: Game) => boolean) {
   for (let t = 0; t < seconds; t += 0.1) {
     if (g.state.dep.pending) g.answerRestock(yes(g));
+    if (g.state.meet) g.closeMeet();
+    if (g.state.report) g.closeReport();
     g.tick(0.1);
   }
 }
@@ -56,28 +57,6 @@ describe('dependence model', () => {
   });
 });
 
-describe('raids', () => {
-  it('the road runs from the docks to the square and the gate is on it', () => {
-    expect(ROAD_LENGTH).toBeGreaterThan(10);
-    expect(gateS(12.4)).toBeGreaterThan(0);
-    expect(gateS(12.4)).toBeLessThan(ROAD_LENGTH);
-    expect(roadPoint(0)[1]).toBeGreaterThan(roadPoint(ROAD_LENGTH)[1]);
-  });
-
-  it('with no defences, every peddler gets through', () => {
-    const r = newRaid(0);
-    for (let i = 0; i < 400 && !raidOver(r); i++) stepRaid(r, { towers: [], gateZ: 12.4, bows: 0, spears: 0, guards: 0 }, 0.1);
-    expect(r.peddlers.every((p) => p.state === 'through')).toBe(true);
-  });
-
-  it('two upgraded towers and guards stop the first raid', () => {
-    const r = newRaid(0);
-    const def = { towers: [{ x: -2.6, z: 10.4 }, { x: 2.6, z: 10.4 }], gateZ: 12.4, bows: 1, spears: 1, guards: 3 };
-    for (let i = 0; i < 600 && !raidOver(r); i++) stepRaid(r, def, 0.1);
-    expect(r.peddlers.filter((p) => p.state === 'through').length).toBe(0);
-  });
-});
-
 describe('the whole game', () => {
   it('the tutorial ends with VYBE arriving', () => {
     const g = new Game();
@@ -120,7 +99,7 @@ describe('the whole game', () => {
     expect(b.hookedCount()).toBeGreaterThan(0);
   });
 
-  it('closing the supply brings raids, and a defended kingdom recovers', () => {
+  it('closing the supply brings battles, and a defended kingdom recovers', () => {
     const g = new Game();
     playTutorial(g);
     g.decide('accept');
@@ -131,6 +110,8 @@ describe('the whole game', () => {
     g.build('barracks');
     g.buyUpgrade('bows');
     g.buyUpgrade('spears');
+    for (let i = 0; i < 3; i++) g.train('archer');
+    for (let i = 0; i < 3; i++) g.train('rider');
     g.build('healer');
     g.build('field');
     g.closeSupply();
