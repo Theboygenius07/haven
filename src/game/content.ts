@@ -46,7 +46,7 @@ export const SEASONS: SeasonContent[] = [
   {
     trick: 'A free gift',
     intro: [
-      { who: 'velvet', text: 'Ruler of Haven! What a kingdom you are building.' },
+      { who: 'velvet', text: '{name}, ruler of Haven! What a kingdom you are building.' },
       { who: 'velvet', text: 'Farms. A market. A castle that keeps getting taller. VYBE has been watching.' },
       { who: 'velvet', text: 'We would like to invest in you. Have you heard of Flavoured Air?' },
       { who: 'velvet', text: 'Bubblegum. Mango Ice. Blue Razz. It just helps people have fun.' },
@@ -80,7 +80,7 @@ export const SEASONS: SeasonContent[] = [
   {
     trick: '"Nicotine-free"',
     intro: [
-      { who: 'velvet', text: 'Ruler! Lovely to see you again.' },
+      { who: 'velvet', text: '{name}! Lovely to see you again.' },
       { who: 'velvet', text: 'Some people worried about our clouds. So we listened.' },
       { who: 'velvet', text: 'Meet Zero Clouds. Zero nicotine. Zero worries. Just flavour.' },
       { who: 'bram', text: "Zero! You can't say no to zero, ruler." },

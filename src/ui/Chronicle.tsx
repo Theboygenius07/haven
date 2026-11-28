@@ -58,7 +58,7 @@ export function Chronicle({ game }: { game: Game }) {
   return (
     <div className="chronicle">
       <div className="ch-inner">
-        <h1>The Chronicle of Haven</h1>
+        <h1>The Chronicle of {s.profile.name}</h1>
         <p className="season-tag">
           {s.mode === 'kingdom' ? `Season ${s.season}` : 'One season'} · VYBE's trick: <b>{C.trick}</b>
         </p>

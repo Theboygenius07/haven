@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gateZ, plotById } from './game/config';
-import { Game } from './game/game';
+import { Game, Mode } from './game/game';
 import { preload } from './scene/assets';
 import { World } from './scene/World';
 import { Chronicle } from './ui/Chronicle';
@@ -24,6 +24,7 @@ import { KingdomReport } from './ui/Report';
 import { Drill } from './ui/Drill';
 import { Inspect } from './ui/Inspect';
 import { setMusic } from './ui/music';
+import { Setup } from './ui/Setup';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -47,6 +48,7 @@ export default function App() {
   const [drill, setDrill] = useState(false);
   const [inspect, setInspect] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
+  const [setup, setSetup] = useState<Mode | null>(null);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -211,7 +213,16 @@ export default function App() {
   return (
     <div className="app">
       <div className="stage" ref={host} />
-      {s.phase === 'title' && <Title game={game} progress={progress} failed={failed} />}
+      {s.phase === 'title' && !setup && <Title game={game} progress={progress} failed={failed} onChoose={setSetup} />}
+      {s.phase === 'title' && setup && (
+        <Setup
+          onBack={() => setSetup(null)}
+          onStart={(profile) => {
+            game.start(setup, profile);
+            setSetup(null);
+          }}
+        />
+      )}
       {inWorld && (
         <>
           <Overlays game={game} world={world} onPick={setSel} />

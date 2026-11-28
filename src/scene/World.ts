@@ -81,6 +81,7 @@ export class World {
   private territory!: THREE.Mesh;
   private palisade: THREE.Group | null = null;
   private wallLevel = 0;
+  private wallColor = -1;
   /** Empty clouds thrown on the streets (instanced, shown up to the litter count). */
   private litter!: THREE.InstancedMesh;
   private puffs = new Puffs();
@@ -288,8 +289,10 @@ export class World {
   /** The wooden palisade around the town, rebuilt when it moves out. */
   private syncWall() {
     const level = this.game.state.wall;
-    if (level === this.wallLevel) return;
-    const grew = this.wallLevel > 0;
+    const color = this.game.state.profile.color;
+    if (level === this.wallLevel && color === this.wallColor) return;
+    this.wallColor = color;
+    const grew = this.wallLevel > 0 && level > this.wallLevel;
     this.wallLevel = level;
     this.dist = Math.max(this.dist, 40 + (level - 1) * 10);
     if (this.palisade) this.scene.remove(this.palisade);
@@ -332,7 +335,7 @@ export class World {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 2.3, 8), wood);
       post.position.set(sx * 1.35, 1.15, R);
       post.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xc8553d, flatShading: true }));
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 8), new THREE.MeshStandardMaterial({ color, flatShading: true }));
       cap.position.set(sx * 1.35, 2.55, R);
       cap.castShadow = true;
       const flag = model('castle/flag-pennant', { h: 0.9 });

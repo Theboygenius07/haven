@@ -41,7 +41,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
   const [scouts, setScouts] = useState(false);
   const [ending, setEnding] = useState<'accept' | 'decline' | null>(null);
   const line = queue[i];
-  const tw = useTypewriter(line?.text ?? '');
+  const tw = useTypewriter((line?.text ?? '').replace('{name}', s.profile.name));
   const atEnd = i >= queue.length - 1 && tw.done && !ending;
   const atChoices = atEnd && vape === 'done';
 
@@ -107,7 +107,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
             className="icon-btn small"
             onClick={(e) => {
               e.stopPropagation();
-              speak(line.text);
+              speak(line.text.replace("{name}", s.profile.name));
             }}
             aria-label="Read aloud"
           >

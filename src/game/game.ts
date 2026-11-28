@@ -10,6 +10,7 @@ import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { DRILL_CARDS } from './drill';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 import { broken, crateAt } from './inspect';
+import { DEFAULT_PROFILE, Profile } from './profile';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -45,6 +46,8 @@ export type FxEvent =
 
 export interface State {
   mode: Mode;
+  /** The player's name, army colour and crest. */
+  profile: Profile;
   phase: Phase;
   /** Which VYBE season this is (Kingdom mode plays several). */
   season: number;
@@ -122,11 +125,12 @@ export interface State {
   ending: 'clear' | 'time' | null;
 }
 
-export function newState(mode: Mode = 'season'): State {
+export function newState(mode: Mode = 'season', profile: Profile = DEFAULT_PROFILE): State {
   const citizens: Citizen[] = [];
   for (let i = 0; i < TUNE.startCitizens; i++) citizens.push({ id: i, home: 'castle', young: i % 3 === 1, hooked: false });
   return {
     mode,
+    profile,
     phase: 'title',
     season: 1,
     seasonStartH: 0,
@@ -378,8 +382,8 @@ export class Game {
   }
 
   // ---------- actions ----------
-  start(mode: Mode = 'season') {
-    this.state = newState(mode);
+  start(mode: Mode = 'season', profile: Profile = this.state.profile) {
+    this.state = newState(mode, profile);
     this.state.phase = 'build';
     this.lastSampleH = -1;
     this.say('welcome');
@@ -527,7 +531,7 @@ export class Game {
   /** Kingdom mode: the next VYBE season. Your kingdom carries over. */
   nextSeason() {
     const s = this.state;
-    const keep = newState(s.mode);
+    const keep = newState(s.mode, s.profile);
     delete s.buildings.square;
     delete s.buildings.stall;
     for (const c of s.citizens) c.hooked = false;

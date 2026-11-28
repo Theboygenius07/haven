@@ -9,6 +9,7 @@ import { BIcon } from './BIcon';
 import { plotById } from '../game/config';
 import { portrait } from '../scene/thumbs';
 import { AudioSettings } from './AudioSettings';
+import { Crest } from './Crest';
 
 interface HudProps {
   game: Game;
@@ -25,6 +26,10 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
   return (
     <header className="hud">
       <div className="hud-left">
+        <div className="pill ruler" aria-label={`Ruler ${s.profile.name}`}>
+          <Crest crest={s.profile.crest} color={s.profile.color} size={28} />
+          <b>{s.profile.name}</b>
+        </div>
         <div className="pill coins" aria-label={`${Math.floor(s.coins)} coins`}>
           <Coin />
           <b>{Math.floor(s.coins)}</b>

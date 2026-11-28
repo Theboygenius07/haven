@@ -58,15 +58,15 @@ function horse(): THREE.Group {
 }
 
 /** A 3D unit of any kind. `userData.person` is the figure to animate. */
-export function makeUnit(kind: UnitKind): THREE.Group {
+export function makeUnit(kind: UnitKind, armyColor = 0x2f6fd8): THREE.Group {
   const g = new THREE.Group();
   let person: THREE.Group | null = null;
   switch (kind) {
     case 'spear':
-      person = makePerson({ shirt: 0xc8443a, seed: 41, spear: true });
+      person = makePerson({ shirt: armyColor, seed: 41, spear: true });
       break;
     case 'archer': {
-      person = makePerson({ shirt: 0x3f8a4a, seed: 17 });
+      person = makePerson({ shirt: armyColor, seed: 17 });
       const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 4, 12, Math.PI), mat(0x7a5530));
       bow.position.set(-0.15, 0.36, 0.05);
       bow.rotation.z = Math.PI / 2;
@@ -77,7 +77,7 @@ export function makeUnit(kind: UnitKind): THREE.Group {
       const h = horse();
       g.add(h);
       g.userData.horse = h;
-      person = makePerson({ shirt: 0x2f5fb3, seed: 23, spear: true });
+      person = makePerson({ shirt: armyColor, seed: 23, spear: true });
       person.position.y = 0.36;
       person.scale.setScalar(0.85);
       break;
@@ -205,7 +205,7 @@ export class ArmyView {
         seen.add(u.id);
         let v = this.views.get(u.id);
         if (!v) {
-          const g = makeUnit(u.kind);
+          const g = makeUnit(u.kind, s.profile.color);
           const { bar, fill } = hpBar(u.ours);
           bar.position.y = u.kind === 'cannon' ? 1.5 : u.kind === 'flavour' ? 1.0 : 0.95;
           g.add(bar);
@@ -267,7 +267,7 @@ export class ArmyView {
 
   /** Your army standing in rows behind the gate, ready. */
   private syncIdle(s: State, time: number) {
-    const key = `${s.army.spear},${s.army.archer},${s.army.rider},${s.wall}`;
+    const key = `${s.army.spear},${s.army.archer},${s.army.rider},${s.wall},${s.profile.color}`;
     if (key !== this.idleKey) {
       this.idleKey = key;
       this.idle.clear();
@@ -275,7 +275,7 @@ export class ArmyView {
       for (const kind of ['rider', 'spear', 'archer'] as Troop[]) {
         for (let n = 0; n < s.army[kind]; n++) {
           const row = kind === 'archer' ? 2 : 1;
-          const u = makeUnit(kind);
+          const u = makeUnit(kind, s.profile.color);
           u.position.set(((n % 7) - 3) * 0.7, 0, G - 1.4 * row - Math.floor(n / 7) * 0.8);
           u.scale.setScalar(UNIT_SCALE);
           u.userData.kind = kind;

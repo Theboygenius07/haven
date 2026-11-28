@@ -1,7 +1,7 @@
-import { Game } from '../game/game';
+import { Game, Mode } from '../game/game';
 import { BIcon } from './BIcon';
 
-export function Title({ game, progress, failed }: { game: Game; progress: number; failed: boolean }) {
+export function Title({ game, progress, failed, onChoose }: { game: Game; progress: number; failed: boolean; onChoose: (mode: Mode) => void }) {
   const ready = progress >= 1;
   const saved = Game.hasSave();
   return (
@@ -20,12 +20,12 @@ export function Title({ game, progress, failed }: { game: Game; progress: number
           </div>
         ) : (
           <div className="modes">
-            <button className="mode" onClick={() => game.start('season')}>
+            <button className="mode" onClick={() => onChoose('season')}>
               <span className="mode-icon" aria-hidden>⏱️</span>
               <b>One season</b>
               <small>About 8 minutes</small>
             </button>
-            <button className="mode" onClick={() => (saved ? game.load() : game.start('kingdom'))}>
+            <button className="mode" onClick={() => (saved ? game.load() : onChoose('kingdom'))}>
               <span className="mode-icon" aria-hidden>🏰</span>
               <b>{saved ? 'Continue kingdom' : 'My kingdom'}</b>
               <small>{saved ? 'Saved on this device' : 'Grow it over many seasons'}</small>
