@@ -189,7 +189,7 @@ p { margin: 0; }
 .bram-says, .rs-bram { background: #eef4e2; }
 
 /* Small tags: trust, symptoms, names. */
-.trust, .sym, .dlg-name, .vc-count, .sr-chip, .report-stats span {
+.trust, .sym, .dlg-name, .vc-count, .sr-chip, .report-stats > span {
   display: inline-flex; align-items: center; gap: var(--s1); border-radius: var(--r-sm); font-weight: 800;
 }
 
@@ -349,7 +349,7 @@ p { margin: 0; }
 .sheet > .btn { width: 100%; }
 .upgrade, .wall-up { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; }
 .upgrade div, .wall-up div { display: grid; gap: 2px; }
-.upgrade span, .wall-up span { font-size: var(--t-sm); color: var(--ink-2); font-weight: 700; line-height: 1.35; }
+.upgrade div > span, .wall-up div > span { font-size: var(--t-sm); color: var(--ink-2); font-weight: 700; line-height: 1.35; }
 .upgrade .btn, .wall-up .btn { flex: none; min-width: 84px; }
 .facts-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
 .facts-row > div { padding: var(--s2); display: grid; align-content: start; gap: 2px; text-align: center; }
@@ -609,7 +609,7 @@ p { margin: 0; }
 .report-top { justify-self: stretch; text-align: left; }
 .report-icon { font-size: 48px; line-height: 1; }
 .report-stats { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; }
-.report-stats span { min-height: 36px; padding: var(--s1) var(--s3); background: var(--card); font-weight: 700; }
+.report-stats > span { min-height: 36px; padding: var(--s1) var(--s3); background: var(--card); font-weight: 700; }
 .lessons { display: grid; gap: var(--s2); width: 100%; }
 .lesson { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); text-align: left; }
 .lesson > span { font-size: 28px; line-height: 1; }
