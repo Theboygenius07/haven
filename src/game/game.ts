@@ -939,6 +939,13 @@ export class Game {
     return { ...o, trained };
   }
 
+  /** From the Learn menu: a few practice crates if there are none to check. */
+  practiceCrates() {
+    if (this.state.crates > 0) return;
+    this.state.crates = 3;
+    this.changed();
+  }
+
   /** Inspect the next seized crate. `illegal` is the player's call. */
   inspect(illegal: boolean) {
     const s = this.state;

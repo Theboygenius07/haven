@@ -12,14 +12,9 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
 import { Icon } from './icons';
+import { DOSE_STEPS } from '../game/content';
 
-const STEPS = [
-  { text: 'Breathed in. The vapour goes deep into the lungs.' },
-  { text: 'Nicotine passes into the blood.' },
-  { text: 'It reaches the brain in seconds.' },
-  { text: 'Nicotine makes the brain release dopamine. That is the buzz.' },
-  { text: 'It fades fast, and the brain wants another. That is a craving.' },
-];
+const STEPS = DOSE_STEPS.map((text) => ({ text }));
 
 const BRAM_SAYS = ['Probably just a cold, ruler. Nothing to do with the clouds.', "They're fine. Everyone's a bit tired this week.", 'Honestly, ruler, they just need a nap.'];
 

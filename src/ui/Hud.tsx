@@ -16,9 +16,11 @@ interface HudProps {
   game: Game;
   readAloud: boolean;
   onReadAloud: () => void;
+  /** Pause and open the Learn and practise menu. */
+  onMenu: () => void;
 }
 
-export function Hud({ game, readAloud, onReadAloud }: HudProps) {
+export function Hud({ game, readAloud, onReadAloud, onMenu }: HudProps) {
   const s = useGame(game);
   const mood = game.mood();
   const work = game.workRate();
@@ -27,10 +29,10 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
   return (
     <header className="hud">
       <div className="hud-left">
-        <div className="pill ruler" aria-label={`Ruler ${s.profile.name}`}>
+        <button className="pill ruler" onClick={onMenu} aria-label={`${s.profile.name}: open Learn and practise`}>
           <Crest crest={s.profile.crest} color={s.profile.color} size={28} />
           <b>{s.profile.name}</b>
-        </div>
+        </button>
         <div className="pill coins" aria-label={`${Math.floor(s.coins)} coins`}>
           <Coin />
           <b>{Math.floor(s.coins)}</b>
@@ -67,7 +69,7 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
             {s.speed === 2 ? '2×' : '1×'}
           </button>
         )}
-        <button className="icon-btn" onClick={() => game.togglePause()} aria-label={s.paused ? 'Play' : 'Pause'}>
+        <button className="icon-btn" onClick={() => (s.paused ? game.togglePause() : onMenu())} aria-label={s.paused ? 'Play' : 'Pause'}>
           <Icon name={s.paused ? 'play' : 'pause'} />
         </button>
       </div>

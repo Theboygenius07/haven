@@ -62,7 +62,7 @@ export function VapeArt({ active, onPart }: { active?: string | null; onPart?: (
   );
 }
 
-export function VapeCard({ onDone }: { onDone: () => void }) {
+export function VapeCard({ onDone, onClose }: { onDone: () => void; onClose?: () => void }) {
   const [seen, setSeen] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const part = VAPE.parts.find((p) => p.id === active);
@@ -84,6 +84,11 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
         {canSpeak() && (
           <button className="icon-btn small" onClick={() => speak([VAPE.realName, ...(part ? [part.label, part.text] : [])])} aria-label="Read aloud">
             <Icon name="speak" />
+          </button>
+        )}
+        {onClose && (
+          <button className="icon-btn small" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
           </button>
         )}
       </div>

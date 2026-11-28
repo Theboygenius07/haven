@@ -27,6 +27,9 @@ import { Setup } from './ui/Setup';
 import { Abilities } from './ui/Abilities';
 import { confetti, popText } from './ui/juice';
 import { Icon } from './ui/icons';
+import { Hub, HubChoice } from './ui/Hub';
+import { BodyExplorer } from './ui/BodyExplorer';
+import { VapeCard } from './ui/VapeCard';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -51,6 +54,8 @@ export default function App() {
   const [inspect, setInspect] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const [setup, setSetup] = useState<Mode | null>(null);
+  const [hub, setHub] = useState(false);
+  const [learn, setLearn] = useState<HubChoice | null>(null);
   const lastSuper = useRef(0);
   selectPlot = setSel;
 
@@ -195,8 +200,39 @@ export default function App() {
     if (reopen) setSel(reopen);
   };
 
+  const openHub = () => {
+    setSel(null);
+    game.state.paused = true;
+    setHub(true);
+  };
+  const closeHub = () => {
+    setHub(false);
+    setLearn(null);
+    game.state.paused = false;
+  };
+  const backToHub = () => setLearn(null);
+
   // Only one story moment on screen at a time, most urgent first.
-  const modal = s.meet ? (
+  const modal = learn === 'vape' ? (
+    <div className="modal-wrap">
+      <VapeCard onDone={backToHub} onClose={backToHub} />
+    </div>
+  ) : learn === 'body' ? (
+    <BodyExplorer onClose={backToHub} />
+  ) : learn === 'drill' ? (
+    <Drill game={game} onClose={backToHub} />
+  ) : learn === 'inspect' ? (
+    <Inspect game={game} onClose={backToHub} />
+  ) : hub ? (
+    <Hub
+      game={game}
+      onClose={closeHub}
+      onPick={(c) => {
+        if (c === 'inspect') game.practiceCrates();
+        setLearn(c);
+      }}
+    />
+  ) : s.meet ? (
     <MeetEnemy game={game} />
   ) : s.report ? (
     <BattleReportCard game={game} onInspect={() => openPaused(() => setInspect(true))} />
@@ -244,6 +280,7 @@ export default function App() {
           <Chatter game={game} world={world} />
           <Hud
             game={game}
+            onMenu={openHub}
             readAloud={readAloud}
             onReadAloud={() => {
               if (readAloud) hush();

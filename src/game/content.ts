@@ -313,3 +313,12 @@ export const ANGLES = {
   friends: { icon: '👫', title: 'Friends', real: 'Cravings can make people snappy with the people they care about.', source: 'NHS' },
   town: { icon: '🌍', title: 'Town', real: 'Single-use vapes were banned in the UK from June 2025, partly because so many were being thrown away.', source: 'gov.uk' },
 };
+
+/** Following one cloud through the body, step by step. */
+export const DOSE_STEPS = [
+  'Breathed in. The vapour goes deep into the lungs.',
+  'Nicotine passes into the blood.',
+  'It reaches the brain in seconds.',
+  'Nicotine makes the brain release dopamine. That is the buzz.',
+  'It fades fast, and the brain wants another. That is a craving.',
+];
