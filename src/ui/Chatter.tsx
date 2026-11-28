@@ -45,7 +45,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
   const n = useRef(0);
 
   const add = (id: number, tapped: boolean) => {
-    const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 3600 : 2800), tapped };
+    const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 5200 : 2800), tapped };
     setBubbles((bs) => [...bs.filter((x) => x.peddler || x.id !== id).slice(-2), b]);
   };
 
@@ -104,6 +104,18 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
         >
           {b.tapped && <b>{NAMES[b.id % NAMES.length]}</b>}
           {b.text}
+          {b.tapped && !b.peddler && game.canRefer(b.id) && (
+            <button
+              className="refer"
+              onClick={() => {
+                game.refer(b.id);
+                sfx('quest');
+                setBubbles((bs) => bs.filter((x) => x.key !== b.key));
+              }}
+            >
+              🩺 Send to the Healer
+            </button>
+          )}
         </div>
       ))}
     </div>

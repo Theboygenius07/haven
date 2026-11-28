@@ -204,6 +204,20 @@ export class Game {
     return this.state.clinic.patients.filter((p) => !p.treated);
   }
 
+  /** Can this citizen be sent to the Healer's House right now? */
+  canRefer(citizenId: number): boolean {
+    const s = this.state;
+    const c = s.citizens[citizenId];
+    return !!c?.hooked && !!s.buildings.healer && !s.clinic.patients.some((p) => p.citizenId === citizenId && !p.treated) && this.waiting().length < 4;
+  }
+  /** Send a citizen you noticed to the Healer's House. */
+  refer(citizenId: number) {
+    if (!this.canRefer(citizenId)) return;
+    const d = this.state.dep.s;
+    makePatient(this.state.clinic, citizenId, symptomsFor(d.tol, d.craving, d.buzz, this.state.dep.closedAtH === null, citizenId + this.state.clinic.nextId));
+    this.changed();
+  }
+
   /** Healer's House: tap an organ for a symptom. */
   diagnose(patientId: number, symptom: SymptomId, organ: Organ): boolean {
     const p = this.state.clinic.patients.find((x) => x.id === patientId);

@@ -458,3 +458,5 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .rs-bram { display: flex; gap: 8px; align-items: center; background: #f1f6e6; border-radius: 12px; padding: 4px 10px 4px 2px; font-weight: 700; font-size: 15px; }
 .rs-bram img { width: 48px; height: 48px; object-fit: contain; }
 .rs-face { width: 84px; height: 84px; object-fit: contain; margin: -18px 0 -8px -6px; }
+.chatter .bubble.tapped { pointer-events: auto; }
+.chatter .bubble .refer { display: block; margin: 6px auto 0; border: 0; border-radius: 999px; background: var(--green); color: #fff; font-weight: 800; font-size: 13px; padding: 6px 12px; }
