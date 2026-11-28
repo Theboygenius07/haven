@@ -256,7 +256,7 @@ export default function App() {
               <ScoutReport game={game} onTrain={() => setSel('barracks')} />
               <BattleBanner game={game} />
               <Abilities game={game} />
-              <Steward game={game} />
+              {!s.battle && <Steward game={game} />}
               {s.phase === 'play' && (
                 <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
                   <span aria-hidden>🛒</span>
