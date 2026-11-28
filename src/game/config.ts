@@ -74,12 +74,15 @@ export const PLOTS: Plot[] = [
   { id: 'house7', kind: 'house', x: -10.4, z: 7.6, ring: 2, rot: Math.PI / 3 },
   { id: 'tower3', kind: 'tower', x: -2.6, z: 14.4, ring: 2 },
   { id: 'tower4', kind: 'tower', x: 2.6, z: 14.4, ring: 2 },
+  // A bigger kingdom can field a bigger army: each new ring has room for another barracks.
+  { id: 'barracks2', kind: 'barracks', x: 9.2, z: 10.2, ring: 2 },
   { id: 'farm4', kind: 'farm', x: 15.6, z: -4, ring: 3 },
   { id: 'house8', kind: 'house', x: -14.6, z: -8.6, ring: 3, rot: Math.PI / 3 },
   { id: 'house9', kind: 'house', x: 0, z: -15.6, ring: 3 },
   { id: 'field2', kind: 'field', x: -15, z: 4.4, ring: 3 },
   { id: 'tower5', kind: 'tower', x: -2.6, z: 18.4, ring: 3 },
   { id: 'tower6', kind: 'tower', x: 2.6, z: 18.4, ring: 3 },
+  { id: 'barracks3', kind: 'barracks', x: -12.6, z: 12, ring: 3 },
 ];
 
 /** The palisade rings. Kingdom mode can move the wall out to claim more land. */

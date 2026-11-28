@@ -19,7 +19,7 @@ const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: IconName; name: str
 
 export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
   const s = useGame(game);
-  if (!s.buildings.barracks) return <p className="hint">Build a Barracks to train an army.</p>;
+  if (!game.hasBarracks()) return <p className="hint">Build a Barracks to train an army.</p>;
   const size = game.armySize();
   const cap = game.armyCap();
   const space = game.armySpace();

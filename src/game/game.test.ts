@@ -329,3 +329,21 @@ describe('demo jumps', () => {
     expect(h.state.phase).toBe('end');
   });
 });
+
+describe('more barracks as the kingdom grows', () => {
+  it('each new wall ring has room for another barracks, and it adds army space', () => {
+    const g = new Game();
+    g.start();
+    g.demoJump('hooked');
+    expect(g.freePlotFor('barracks')).toBeNull();
+    const before = g.armySpace().barracks;
+    g.state.wall = 2;
+    expect(g.freePlotFor('barracks')).toBe('barracks2');
+    g.state.coins = 999;
+    expect(g.build('barracks2')).toBe(true);
+    expect(g.armySpace().barracks).toBe(before + 3);
+    g.state.wall = 3;
+    expect(g.freePlotFor('barracks')).toBe('barracks3');
+  });
+});
+

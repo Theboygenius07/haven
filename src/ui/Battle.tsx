@@ -33,10 +33,10 @@ export function ScoutReport({ game, onTrain }: { game: Game; onTrain: () => void
         })}
       </div>
       {game.armySize() === 0 ? (
-        <p className="sr-warn">{game.state.buildings.barracks ? 'You have no soldiers! Train some now.' : 'You have no army! Build a Barracks first.'}</p>
+        <p className="sr-warn">{game.hasBarracks() ? 'You have no soldiers! Train some now.' : 'You have no army! Build a Barracks first.'}</p>
       ) : null}
       <button className="btn primary small" onClick={onTrain}>
-        <Icon name="sword" size={18} /> {game.state.buildings.barracks ? 'Train your army' : 'Build a Barracks'}
+        <Icon name="sword" size={18} /> {game.hasBarracks() ? 'Train your army' : 'Build a Barracks'}
       </button>
     </div>
   );
@@ -141,7 +141,8 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
         ) : (
           <p className="fb ok">Every tactic was stopped. The right skills beat the right tricks.</p>
         )}
-        {s.crates > 0 ? (
+        {/* Checking captured crates is offered once, after the first battle. Later crates wait in the pause menu. */}
+        {s.crates > 0 && s.battles <= 1 ? (
           <button
             className="btn primary big"
             onClick={() => {

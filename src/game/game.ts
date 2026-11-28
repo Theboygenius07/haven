@@ -946,13 +946,21 @@ export class Game {
    * a bigger barracks, and how well your people are. Hooked, unhappy people
    * make a smaller army.
    */
+  /** Every barracks you've built (one per wall ring at most). */
+  barracksList(): Building[] {
+    return Object.values(this.state.buildings).filter((b) => b.kind === 'barracks');
+  }
+  hasBarracks(): boolean {
+    return this.barracksList().length > 0;
+  }
   armySpace(): { citizens: number; castle: number; barracks: number; wellbeing: number; total: number } {
     const s = this.state;
-    const b = s.buildings.barracks;
-    if (!b) return { citizens: 0, castle: 0, barracks: 0, wellbeing: 1, total: 0 };
+    const all = this.barracksList();
+    if (!all.length) return { citizens: 0, castle: 0, barracks: 0, wellbeing: 1, total: 0 };
     const citizens = Math.floor(s.citizens.length / 2);
     const castle = s.buildings.castle.level * 2;
-    const barracks = b.level * 3;
+    // Each barracks level adds room, so a second or third barracks grows the army.
+    const barracks = all.reduce((n, b) => n + b.level * 3, 0);
     const wellbeing = Math.max(0.6, Math.min(1.2, this.mood() / 70));
     return { citizens, castle, barracks, wellbeing, total: Math.round((citizens + castle + barracks) * wellbeing) };
   }
@@ -966,7 +974,7 @@ export class Game {
   canTrain(kind: Troop): boolean {
     const s = this.state;
     const t = TROOPS[kind];
-    return !!s.buildings.barracks && !s.battle && s.buildings.castle.level >= t.castle && this.armySize() + t.space <= this.armyCap() && s.coins >= t.cost;
+    return this.hasBarracks() && !s.battle && s.buildings.castle.level >= t.castle && this.armySize() + t.space <= this.armyCap() && s.coins >= t.cost;
   }
   train(kind: Troop): boolean {
     if (!this.canTrain(kind)) return false;
