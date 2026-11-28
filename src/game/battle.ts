@@ -168,12 +168,17 @@ export type BattleEvent =
   | { type: 'heal'; at: [number, number] };
 
 /** The Cloud Legion grows every night. */
-export function waveFor(night: number): Enemy[] {
+/**
+ * The Cloud Legion grows with every battle and with the size of your kingdom
+ * (`level` 1 for a small town, higher as the castle and walls grow).
+ */
+export function waveFor(night: number, level = 1): Enemy[] {
+  const grow = level - 1;
   const count: Record<Enemy, number> = {
-    sampler: 4 + night,
-    flavour: 1 + Math.floor((night + 1) / 2),
-    bard: night >= 1 ? 1 + Math.floor(night / 3) : 0,
-    cannon: night >= 2 ? 1 + Math.floor(night / 4) : 0,
+    sampler: 4 + night + grow * 2,
+    flavour: 1 + Math.floor((night + 1) / 2) + grow,
+    bard: night >= 1 || grow >= 2 ? 1 + Math.floor((night + grow) / 3) : 0,
+    cannon: night >= 2 || grow >= 3 ? 1 + Math.floor((night + grow) / 4) : 0,
   };
   // Interleave them so they don't arrive in neat blocks.
   const w: Enemy[] = [];
@@ -190,21 +195,21 @@ export function waveFor(night: number): Enemy[] {
 }
 
 /** How many of each enemy are coming: the scout report. */
-export function waveSummary(night: number): Partial<Record<Enemy, number>> {
+export function waveSummary(night: number, level = 1): Partial<Record<Enemy, number>> {
   const out: Partial<Record<Enemy, number>> = {};
-  for (const k of waveFor(night)) out[k] = (out[k] ?? 0) + 1;
+  for (const k of waveFor(night, level)) out[k] = (out[k] ?? 0) + 1;
   return out;
 }
 
 const ROAD_START = 26;
 const SQUARE: [number, number] = [0, 1.2];
 
-export function startBattle(setup: BattleSetup, night: number): BattleState {
+export function startBattle(setup: BattleSetup, night: number, level = 1): BattleState {
   const b: BattleState = {
     units: [],
     gateHp: setup.gateHp,
     gateMax: setup.gateHp,
-    toSpawn: waveFor(night),
+    toSpawn: waveFor(night, level),
     spawnIn: 1.5,
     nextId: 1,
     towerCd: [],

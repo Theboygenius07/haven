@@ -8,6 +8,7 @@ import { Coin } from './Coin';
 import { sfx } from './sound';
 import { useGame } from './useGame';
 import { DrillButton } from './Drill';
+import './army.css';
 
 const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: string; name: string; desc: string }[] = [
   { kind: 'spears', icon: '⚔️', name: 'Iron spears', desc: 'Spear guards and Riders hit harder.' },
@@ -20,18 +21,23 @@ export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
   if (!s.buildings.barracks) return <p className="hint">Build a Barracks to train an army.</p>;
   const size = game.armySize();
   const cap = game.armyCap();
+  const space = game.armySpace();
   return (
     <div className="army">
       {onDrill && <DrillButton onOpen={onDrill} />}
       <div className="army-cap">
         <span>Army</span>
         <div className="rec-bar">
-          <i style={{ width: `${(size / cap) * 100}%` }} />
+          <i style={{ width: `${(size / Math.max(1, cap)) * 100}%` }} />
         </div>
         <b>
           {size}/{cap}
         </b>
       </div>
+      <p className="army-why">
+        Space: {space.citizens} from citizens + {space.castle} from your castle + {space.barracks} from the barracks
+        {space.wellbeing < 0.95 ? `, cut because your people aren't well` : space.wellbeing > 1.05 ? `, boosted because your people are happy` : ''}. Grow Haven for a bigger army.
+      </p>
       <div className="troops">
         {(Object.keys(TROOPS) as Troop[]).map((k) => {
           const t = TROOPS[k];

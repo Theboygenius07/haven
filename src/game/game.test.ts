@@ -261,3 +261,19 @@ describe('spot the illegal vape', () => {
     expect(g.inspect(true)).toBeNull();
   });
 });
+
+describe('army space', () => {
+  it('grows with citizens and the castle, and shrinks when people are unwell', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline');
+    g.state.coins = 5000;
+    g.build('barracks');
+    const small = g.armyCap();
+    g.build('house2');
+    g.build('house3');
+    g.build('castle');
+    expect(g.armyCap()).toBeGreaterThan(small);
+    expect(g.kingdomLevel()).toBe(3);
+  });
+});

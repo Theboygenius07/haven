@@ -402,7 +402,11 @@ export class Game {
       s.buildings[plot] = { plot, kind: p.kind, level: 1, stored: 0 };
       if (p.kind === 'house') this.addCitizens(plot);
       if (p.kind === 'healer' || p.kind === 'field') this.say('easier', true);
-      if (p.kind === 'barracks') s.army.spear += 2;
+      if (p.kind === 'barracks') {
+        // A barracks comes with a starting army.
+        s.army.spear += 2;
+        s.army.archer += 1;
+      }
     }
     this.fx.push({ type: 'built', plot });
     this.checkQuests();
@@ -876,10 +880,28 @@ export class Game {
   }
 
   // ---------- the army ----------
-  /** Army space: 12 with a barracks, 20 at level 2. */
+  /** How big your kingdom is, 1 and up: castle level plus how far the walls have moved out. */
+  kingdomLevel(): number {
+    const s = this.state;
+    return s.buildings.castle.level + (s.wall - 1);
+  }
+  /**
+   * Army space grows with your kingdom: citizens who can serve, the castle,
+   * a bigger barracks, and how well your people are. Hooked, unhappy people
+   * make a smaller army.
+   */
+  armySpace(): { citizens: number; castle: number; barracks: number; wellbeing: number; total: number } {
+    const s = this.state;
+    const b = s.buildings.barracks;
+    if (!b) return { citizens: 0, castle: 0, barracks: 0, wellbeing: 1, total: 0 };
+    const citizens = Math.floor(s.citizens.length / 2);
+    const castle = s.buildings.castle.level * 2;
+    const barracks = b.level * 3;
+    const wellbeing = Math.max(0.6, Math.min(1.2, this.mood() / 70));
+    return { citizens, castle, barracks, wellbeing, total: Math.round((citizens + castle + barracks) * wellbeing) };
+  }
   armyCap(): number {
-    const b = this.state.buildings.barracks;
-    return b ? (b.level >= 2 ? 20 : 12) : 0;
+    return this.armySpace().total;
   }
   armySize(): number {
     const a = this.state.army;
@@ -938,14 +960,14 @@ export class Game {
   scoutReport(): { wave: Partial<Record<Enemy, number>>; inHours: number } | null {
     const s = this.state;
     if (s.battle || s.dep.attackAt === null) return null;
-    return { wave: waveSummary(s.battles), inHours: Math.max(0, Math.ceil(s.dep.attackAt - s.hour)) };
+    return { wave: waveSummary(s.battles, this.kingdomLevel()), inHours: Math.max(0, Math.ceil(s.dep.attackAt - s.hour)) };
   }
 
   /** The Cloud Legion attacks when it's due, day or night. */
   private maybeAttack() {
     const s = this.state;
     if (s.battle || s.dep.attackAt === null || s.hour < s.dep.attackAt) return;
-    s.battle = startBattle(this.battleSetup(), s.battles);
+    s.battle = startBattle(this.battleSetup(), s.battles, this.kingdomLevel());
     s.battles++;
     // Once the well is shut, VYBE keeps coming back about every half a day.
     s.dep.attackAt = s.dep.closedAtH !== null ? s.hour + 14 : null;

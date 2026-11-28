@@ -150,6 +150,30 @@ export function makeUnit(kind: UnitKind, armyColor = 0x2f6fd8): THREE.Group {
   return g;
 }
 
+/** Soldiers per squad: one trained unit is a small formation, like a real army. */
+const SQUAD: Partial<Record<UnitKind, [number, number][]>> = {
+  spear: [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.2], [0.22, 0.2]],
+  archer: [[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.2], [0.22, 0.2]],
+  rider: [[-0.26, 0], [0.26, 0]],
+  sampler: [[0, 0.22], [-0.24, -0.15], [0.24, -0.15]],
+  flavour: [[-0.24, 0], [0.24, 0]],
+  bard: [[0, 0]],
+};
+
+/** A squad of soldiers moving as one unit. `userData.members` are the soldiers. */
+export function makeSquad(kind: UnitKind, armyColor?: number): THREE.Group {
+  const g = new THREE.Group();
+  const spots = SQUAD[kind] ?? [[0, 0]];
+  const members = spots.map(([x, z]) => {
+    const m = makeUnit(kind, armyColor);
+    m.position.set(x, 0, z);
+    g.add(m);
+    return m;
+  });
+  g.userData.members = members;
+  return g;
+}
+
 interface View {
   g: THREE.Group;
   bar: THREE.Group;
@@ -170,7 +194,7 @@ interface Shot {
 
 const barGeo = new THREE.PlaneGeometry(0.5, 0.07);
 /** Units are drawn a little larger than townsfolk so battles read clearly. */
-const UNIT_SCALE = 1.3;
+const UNIT_SCALE = 1.2;
 
 function hpBar(ours: boolean): { bar: THREE.Group; fill: THREE.Mesh } {
   const bar = new THREE.Group();
@@ -219,7 +243,7 @@ export class ArmyView {
         seen.add(u.id);
         let v = this.views.get(u.id);
         if (!v) {
-          const g = makeUnit(u.kind, s.profile.color);
+          const g = makeSquad(u.kind, s.profile.color);
           const { bar, fill } = hpBar(u.ours);
           bar.position.y = u.kind === 'cannon' ? 1.5 : u.kind === 'flavour' ? 1.0 : 0.95;
           g.add(bar);
@@ -235,12 +259,18 @@ export class ArmyView {
         v.g.position.set(u.x, 0, u.z);
         v.phase += dt * 11;
         const walking = moved > 0.002 && u.state !== 'ko';
-        const person = v.g.userData.person as THREE.Group | undefined;
-        if (person) animateWalk(person, v.phase, walking && !v.g.userData.horse);
-        const h = v.g.userData.horse as THREE.Group | undefined;
-        if (h) (h.userData.legs as THREE.Mesh[]).forEach((l, i) => (l.rotation.x = walking ? Math.sin(v!.phase * 1.3 + i * 1.6) * 0.6 : 0));
-        // Lunge forward when attacking.
-        if (u.state === 'fight' && person) person.position.z = Math.max(0, Math.sin(time * 9 + u.id)) * 0.08;
+        // Soldiers drop out of the squad as it takes damage.
+        const members = v.g.userData.members as THREE.Group[];
+        const standing = u.state === 'ko' ? members.length : Math.max(1, Math.ceil((Math.max(0, u.hp) / u.maxHp) * members.length));
+        members.forEach((m, i) => {
+          m.visible = i < standing;
+          const person = m.userData.person as THREE.Group | undefined;
+          if (person) animateWalk(person, v!.phase + i * 0.7, walking && !m.userData.horse);
+          const h = m.userData.horse as THREE.Group | undefined;
+          if (h) (h.userData.legs as THREE.Mesh[]).forEach((l, k) => (l.rotation.x = walking ? Math.sin(v!.phase * 1.3 + k * 1.6 + i) * 0.6 : 0));
+          // Lunge forward when attacking.
+          if (u.state === 'fight' && person) person.position.z = Math.max(0, Math.sin(time * 9 + u.id + i * 1.3)) * 0.08;
+        });
         // Flash when hit.
         if (u.hp < v.lastHp) v.flash = 1;
         v.lastHp = u.hp;
@@ -289,7 +319,7 @@ export class ArmyView {
       for (const kind of ['rider', 'spear', 'archer'] as Troop[]) {
         for (let n = 0; n < s.army[kind]; n++) {
           const row = kind === 'archer' ? 2 : 1;
-          const u = makeUnit(kind, s.profile.color);
+          const u = makeSquad(kind, s.profile.color);
           u.position.set(((n % 7) - 3) * 0.7, 0, G - 1.4 * row - Math.floor(n / 7) * 0.8);
           u.scale.setScalar(UNIT_SCALE);
           u.userData.kind = kind;
@@ -298,10 +328,12 @@ export class ArmyView {
       }
     }
     // A little idle sway so they look alive.
-    this.idle.children.forEach((u, i) => {
-      const p = (u as THREE.Group).userData.person as THREE.Group | undefined;
-      if (p) p.rotation.y = Math.sin(time * 0.8 + i) * 0.15;
-    });
+    this.idle.children.forEach((squad, i) =>
+      ((squad as THREE.Group).userData.members as THREE.Group[]).forEach((m, k) => {
+        const p = m.userData.person as THREE.Group | undefined;
+        if (p) p.rotation.y = Math.sin(time * 0.8 + i + k) * 0.15;
+      }),
+    );
   }
 }
 
