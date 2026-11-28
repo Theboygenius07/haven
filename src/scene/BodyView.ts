@@ -475,6 +475,11 @@ export class BodyView {
     this.renderer.render(this.scene, this.camera);
   };
 
+  /** The whole body scene, for exporting the models. */
+  exportRoot(): THREE.Object3D {
+    return this.scene;
+  }
+
   dispose() {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.resize);

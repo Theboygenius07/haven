@@ -72,6 +72,10 @@ export default function App() {
       setFailed(true);
       return;
     }
+    if (import.meta.env.DEV) {
+      // Development only: export every 3D model as .glb (see src/dev/exportModels.ts).
+      (window as unknown as { exportModels: () => Promise<Record<string, string>> }).exportModels = () => import('./dev/exportModels').then((m) => m.exportAll(w));
+    }
     w.onPick = (plot) => {
       sfx('click');
       setSel(plot);
