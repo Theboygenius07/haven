@@ -9,8 +9,9 @@ import { useGame } from './useGame';
 import { BIcon } from './BIcon';
 import { flyCoins } from './juice';
 import { sfx } from './sound';
+import { SYMPTOMS } from '../game/clinic';
 
-export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClose: () => void }) {
+export function Sheet({ game, plot, onClose, onExamine }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void }) {
   const s = useGame(game);
   const p = plotById(plot);
   const b = s.buildings[plot];
@@ -65,6 +66,7 @@ export function Sheet({ game, plot, onClose }: { game: Game; plot: string; onClo
             </button>
           </div>
         )}
+        {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} />}
         {b.kind === 'tower' && (
           <Upgrade game={game} kind="bows" label="Longbows" desc="Arrows fly further and hit harder." />
         )}
@@ -172,5 +174,29 @@ function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
         </div>
       )}
     </>
+  );
+}
+
+/** People waiting at the Healer's House. */
+function Patients({ game, onExamine }: { game: Game; onExamine: (id: number) => void }) {
+  const s = useGame(game);
+  const waiting = game.waiting();
+  const c = s.clinic;
+  return (
+    <div className="patients">
+      {waiting.length ? (
+        waiting.map((p) => (
+          <button key={p.id} className="patient" onClick={() => onExamine(p.id)}>
+            <span className="pt-face" aria-hidden>🧑</span>
+            <span className="pt-name">{p.name}</span>
+            <span className="pt-syms" aria-hidden>{p.symptoms.map((x) => SYMPTOMS[x].icon).join(' ')}</span>
+            <span className="pt-go">Examine</span>
+          </button>
+        ))
+      ) : (
+        <p className="hint">{s.dep.active ? 'No one waiting right now. People who use clouds will come here when they feel unwell.' : 'Quiet for now.'}</p>
+      )}
+      {c.helped > 0 && <p className="hint">Helped: {c.helped} · Recovery is faster for everyone.</p>}
+    </div>
   );
 }

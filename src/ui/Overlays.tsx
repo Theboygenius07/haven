@@ -27,9 +27,12 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
 
   const pads = PLOTS.filter((p) => !s.buildings[p.id] && game.available(p.id));
   const coins = PLOTS.filter((p) => (s.buildings[p.id]?.stored ?? 0) >= 1);
+  const healer = PLOTS.find((p) => p.id === 'healer')!;
+  const waiting = s.buildings.healer ? game.waiting().length : 0;
   items.current = [
     ...pads.map((p) => ({ key: `pad-${p.id}`, x: p.x, y: 0.4, z: p.z })),
     ...coins.map((p) => ({ key: `coin-${p.id}`, x: p.x, y: 3.2, z: p.z })),
+    ...(waiting ? [{ key: 'patients', x: healer.x, y: 3.4, z: healer.z }] : []),
     ...(quest?.plot ? [{ key: 'arrow', x: quest.plot ? PLOTS.find((p) => p.id === quest.plot)!.x : 0, y: 4.2, z: PLOTS.find((p) => p.id === quest.plot)!.z }] : []),
   ];
 
@@ -76,6 +79,11 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
           <Coin /> <b>{Math.floor(s.buildings[p.id].stored)}</b>
         </button>
       ))}
+      {waiting > 0 && (
+        <button ref={set('patients')} className="patient-badge" onClick={() => onPick('healer')} aria-label={`${waiting} patients waiting`}>
+          🩺 <b>{waiting}</b>
+        </button>
+      )}
       {quest?.plot && (
         <div ref={set('arrow')} className="quest-arrow" aria-hidden>
           👇

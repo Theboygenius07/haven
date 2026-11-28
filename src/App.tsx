@@ -14,6 +14,7 @@ import { hush, speak } from './ui/speech';
 import { useGame } from './ui/useGame';
 import { renderThumbs } from './scene/thumbs';
 import { sfx, unlockAudio } from './ui/sound';
+import { Exam } from './ui/Exam';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -30,6 +31,7 @@ export default function App() {
   const [sel, setSel] = useState<string | null>(null);
   const [readAloud, setReadAloud] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [exam, setExam] = useState<number | null>(null);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -130,7 +132,28 @@ export default function App() {
           />
           <Quests game={game} onFocus={focus} />
           <Steward game={game} />
-          {sel && <Sheet game={game} plot={sel} onClose={() => setSel(null)} />}
+          {sel && (
+            <Sheet
+              game={game}
+              plot={sel}
+              onClose={() => setSel(null)}
+              onExamine={(id) => {
+                setSel(null);
+                setExam(id);
+                game.state.paused = true;
+              }}
+            />
+          )}
+          {exam !== null && (
+            <Exam
+              game={game}
+              patientId={exam}
+              onClose={() => {
+                setExam(null);
+                game.state.paused = false;
+              }}
+            />
+          )}
           <Restock game={game} />
           <EndBanner game={game} />
           {toast && (

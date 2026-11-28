@@ -28,14 +28,16 @@ export const BUILD_QUESTS: Quest[] = [
 export function playGoals(s: State): Quest[] {
   if (s.dep.closedAtH === null) {
     return [
-      { id: 'grow', text: 'Grow Clearhaven: build more houses', plot: nextFree(s, ['house2', 'house3', 'house4']), done: (st) => countKind(st, 'house') >= 3, reward: 15 },
+      { id: 'healer', text: "Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 10 },
+      { id: 'patient', text: 'Help a patient there', plot: 'healer', done: (st) => st.clinic.helped > 0, reward: 15 },
+      { id: 'grow', text: 'Build more houses', plot: nextFree(s, ['house2', 'house3', 'house4']), done: (st) => countKind(st, 'house') >= 3, reward: 15 },
       { id: 'barracks', text: 'Build a barracks to guard the gate', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
-      { id: 'watch', text: 'Keep an eye on your people', done: () => false, reward: 0 },
     ];
   }
   return [
     { id: 'guard', text: 'Hold the gate at night', plot: built(s, 'barracks') ? undefined : 'barracks', done: (st) => st.nights > 0 && !st.raid, reward: 0 },
     { id: 'healer', text: "Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 0 },
+    { id: 'patients', text: 'Help 3 patients', plot: 'healer', done: (st) => st.clinic.helped >= 3, reward: 0 },
     { id: 'field', text: 'Build a Games Field', plot: 'field', done: (st) => built(st, 'field'), reward: 0 },
     { id: 'recover', text: 'Help everyone get back to normal', done: () => false, reward: 0 },
   ];

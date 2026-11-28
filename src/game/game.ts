@@ -6,6 +6,7 @@ import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
 import { RaidEvent, RaidState, newRaid, raidOver, stepRaid } from './raid';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
+import { ClinicState, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -73,6 +74,7 @@ export interface State {
     pending: { price: number } | null;
   };
   raid: RaidState | null;
+  clinic: ClinicState;
   nights: number;
   stopped: number;
   through: number;
@@ -117,6 +119,7 @@ export function newState(mode: Mode = 'season'): State {
       pending: null,
     },
     raid: null,
+    clinic: newClinic(),
     nights: 0,
     stopped: 0,
     through: 0,
@@ -179,7 +182,29 @@ export class Game {
   }
   support(): number {
     const b = this.state.buildings;
-    return D.supportLevel(!!b.healer, !!b.field);
+    return Math.min(0.85, D.supportLevel(!!b.healer, !!b.field) + clinicSupport(this.state.clinic));
+  }
+  /** Patients waiting at the Healer's House. */
+  waiting() {
+    return this.state.clinic.patients.filter((p) => !p.treated);
+  }
+
+  /** Healer's House: tap an organ for a symptom. */
+  diagnose(patientId: number, symptom: SymptomId, organ: Organ): boolean {
+    const p = this.state.clinic.patients.find((x) => x.id === patientId);
+    if (!p) return false;
+    const ok = diagnose(this.state.clinic, p, symptom, organ);
+    this.changed();
+    return ok;
+  }
+  /** Healer's House: choose a care plan. */
+  treat(patientId: number, planId: string) {
+    const p = this.state.clinic.patients.find((x) => x.id === patientId);
+    if (!p) return null;
+    const plan = treat(this.state.clinic, p, planId);
+    if (plan.best) this.state.dep.s.craving *= 0.7;
+    this.changed();
+    return plan;
   }
   quests(): Quest[] {
     const s = this.state;
@@ -361,6 +386,7 @@ export class Game {
       offer: keep.offer,
       dep: keep.dep,
       raid: null,
+      clinic: keep.clinic,
       nights: 0,
       stopped: 0,
       through: 0,
@@ -544,6 +570,22 @@ export class Game {
       if (s.dep.s.tol >= 0.3 && this.sign('more')) this.say('more');
     }
     if (s.dep.s.craving > 25 && supplyOn && this.sign('grumpy')) this.say('grumpy');
+    this.stepClinic(hours, supplyOn);
+  }
+
+  private stepClinic(hours: number, supplyOn: boolean) {
+    const s = this.state;
+    const c = s.clinic;
+    if (!s.buildings.healer) return;
+    c.nextIn -= hours;
+    if (c.nextIn > 0 || this.waiting().length >= 3) return;
+    const busy = new Set(c.patients.map((p) => p.citizenId));
+    const who = s.citizens.find((x) => x.hooked && !busy.has(x.id));
+    if (!who) return;
+    const d = s.dep.s;
+    makePatient(c, who.id, symptomsFor(d.tol, d.craving, d.buzz, supplyOn, who.id + c.nextId));
+    c.nextIn = 6;
+    this.say('patient');
   }
 
   private stepRaid(dt: number) {

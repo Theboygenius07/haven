@@ -109,6 +109,7 @@ export const STEWARD: Record<string, string> = {
   held: 'Not one peddler got through tonight!',
   easier: 'They are getting their old selves back. Look at the square.',
   clear: 'Clear skies over Clearhaven.',
+  patient: 'Someone has come to the Healer\'s House. Tap it to examine them.',
   peace: 'Peace, for now. Grow Clearhaven. VYBE always comes back with something new.',
   caravan: 'A pink wagon is coming up the road. VYBE is back.',
   wall: 'The new palisade is up! More land for Clearhaven.',
@@ -179,6 +180,26 @@ export const FACTS: { text: string; source: string; url: string }[] = [
     text: 'Teenage brains are still developing and may be more sensitive to nicotine, which can make it easier to get hooked.',
     source: 'NHS, Young people and vaping',
     url: 'https://www.nhs.uk/better-health/quit-smoking/help-others-quit/young-people-and-vaping',
+  },
+  {
+    text: 'Vape liquid usually contains nicotine, flavourings, and propylene glycol or vegetable glycerine to make the vapour.',
+    source: 'NHS, Vaping to quit smoking',
+    url: 'https://www.nhs.uk/better-health/quit-smoking/vaping-to-quit-smoking/',
+  },
+  {
+    text: 'Vaping can increase heart rate and blood pressure for a short time.',
+    source: 'British Heart Foundation',
+    url: 'https://www.bhf.org.uk/informationsupport/risk-factors/smoking/vaping',
+  },
+  {
+    text: 'Young people who vape are more likely to report coughing and wheezing. Vaping hasn\'t been around long enough to know its long-term effects.',
+    source: 'RCPCH, August 2026',
+    url: 'https://www.rcpch.ac.uk/news-events/news/2026-08/vaping-linked-respiratory-problems-smoking-children-major-review-finds',
+  },
+  {
+    text: 'Regular nicotine use makes the brain build extra nicotine receptors.',
+    source: 'Benowitz, New England Journal of Medicine (review)',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2928221/',
   },
   {
     text: 'Withdrawal is usually worst in the first week, especially the first 3 days, then fades.',
