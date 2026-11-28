@@ -21,6 +21,10 @@ interface Walker {
   phase: number;
   /** Heading to the well for a dose. */
   dosing: boolean;
+  /** Seconds left stopped to talk or cough. */
+  hold: number;
+  coughIn: number;
+  hit: THREE.Mesh;
   grumpy: THREE.Sprite;
   happy: THREE.Sprite;
 }
@@ -52,8 +56,14 @@ export class World {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
   onPick: (plot: string) => void = () => {};
+  onCitizen: (id: number) => void = () => {};
+  private goal: { x: number; z: number; dist: number } | null = null;
   /** Called after every frame, for HTML overlays that follow 3D points. */
-  onFrame: (() => void) | null = null;
+  private frameFns = new Set<() => void>();
+  addFrameListener(fn: () => void): () => void {
+    this.frameFns.add(fn);
+    return () => this.frameFns.delete(fn);
+  }
   /** Every game event, for sounds and UI feedback. */
   onFx: (e: FxEvent) => void = () => {};
 
@@ -80,6 +90,10 @@ export class World {
   private puffs = new Puffs();
   private arrows = new Arrows();
   private pickables: THREE.Object3D[] = [];
+  private bounceWalker: { w: Walker; t: number } | null = null;
+  private bounces = new Map<string, number>();
+  private ripples: { m: THREE.Mesh; t: number }[] = [];
+  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private raycaster = new THREE.Raycaster();
   private clockT = 0;
   private raf = 0;
@@ -412,6 +426,7 @@ export class World {
   private onKeyUp = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
 
   private pan(dx: number, dy: number) {
+    this.goal = null;
     const k = this.dist * 0.0016;
     const rx = Math.cos(this.yaw);
     const rz = -Math.sin(this.yaw);
@@ -430,23 +445,56 @@ export class World {
 
   /** Move the camera to look at a point (used to show where things happen). */
   focus(x: number, z: number, dist?: number) {
-    this.target.set(x, 0, z);
-    if (dist) this.dist = dist;
+    this.goal = { x, z, dist: dist ?? this.dist };
+  }
+
+  /** Where a citizen's head is, for speech bubbles. */
+  citizenPos(id: number): [number, number, number] | null {
+    const w = this.walkers[id];
+    if (!w || !w.g.visible) return null;
+    return [w.x, 1.05, w.z];
+  }
+  visibleCitizens(): number[] {
+    return this.walkers.filter((w) => w.g.visible).map((w) => w.id);
   }
 
   private pick(cx: number, cy: number) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
+    const people = this.raycaster.intersectObjects(this.walkers.filter((w) => w.g.visible).map((w) => w.hit), false);
+    if (people.length) {
+      const w = this.walkers.find((x) => x.hit === people[0].object)!;
+      w.hold = 3.2;
+      w.g.rotation.y = Math.atan2(this.camera.position.x - w.x, this.camera.position.z - w.z);
+      this.bounceWalker = { w, t: 0 };
+      this.onCitizen(w.id);
+      return;
+    }
     const hits = this.raycaster.intersectObjects(this.pickables, true);
     for (const h of hits) {
       let o: THREE.Object3D | null = h.object;
       while (o && !o.userData.plot) o = o.parent;
       if (o) {
-        this.onPick(o.userData.plot as string);
+        const plot = o.userData.plot as string;
+        this.bounces.set(plot, 0);
+        const p = plotById(plot);
+        this.ripple(p.x, p.z, 0xffe066);
+        this.onPick(plot);
         return;
       }
     }
+    const hit = new THREE.Vector3();
+    if (this.raycaster.ray.intersectPlane(this.ground, hit)) this.ripple(hit.x, hit.z, 0xffffff);
+  }
+
+  /** A ring that spreads out on the ground where you tapped. */
+  private ripple(x: number, z: number, color: number) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.08, z);
+    this.scene.add(m);
+    this.ripples.push({ m, t: 0 });
   }
 
   /** Screen position of a 3D point, for HTML overlays. */
@@ -501,6 +549,23 @@ export class World {
     if (k.has('q')) this.yaw += dt * 1.4;
     if (k.has('e')) this.yaw -= dt * 1.4;
 
+    if (this.goal) {
+      const k = Math.min(1, dt * 2.2);
+      this.target.x += (this.goal.x - this.target.x) * k;
+      this.target.z += (this.goal.z - this.target.z) * k;
+      this.dist += (this.goal.dist - this.dist) * k;
+      if (Math.abs(this.goal.dist - this.dist) < 0.05 && Math.hypot(this.goal.x - this.target.x, this.goal.z - this.target.z) < 0.05) this.goal = null;
+    }
+    if (this.bounceWalker) {
+      const b = this.bounceWalker;
+      b.t += dt;
+      const wv = Math.sin(b.t * 24) * Math.exp(-b.t * 6);
+      b.w.g.scale.set(1 - wv * 0.12, 1 + wv * 0.25, 1 - wv * 0.12);
+      if (b.t > 0.9) {
+        b.w.g.scale.setScalar(1);
+        this.bounceWalker = null;
+      }
+    }
     const cp = Math.cos(this.pitch);
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * cp * this.dist,
@@ -519,10 +584,21 @@ export class World {
     this.drainFx();
     this.puffs.update(dt);
     this.arrows.update(dt);
+    for (const [k, v] of this.bounces) this.bounces.set(k, v + dt);
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const r = this.ripples[i];
+      r.t += dt / 0.55;
+      r.m.scale.setScalar(0.4 + r.t * 2.2);
+      (r.m.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - r.t);
+      if (r.t >= 1) {
+        this.scene.remove(r.m);
+        this.ripples.splice(i, 1);
+      }
+    }
 
 
     this.renderer.render(this.scene, this.camera);
-    this.onFrame?.();
+    this.frameFns.forEach((fn) => fn());
   }
 
   private syncSky(h: number) {
@@ -553,7 +629,15 @@ export class World {
         if (age < 0.6) {
           const t = age / 0.6;
           cur.g.scale.setScalar(0.3 + 0.7 * (1 - Math.pow(1 - t, 3)) + Math.sin(t * Math.PI) * 0.12);
-        } else cur.g.scale.setScalar(1);
+        } else {
+          // Squash and stretch when tapped.
+          const bt = this.bounces.get(p.id);
+          if (bt !== undefined) {
+            const w = Math.sin(bt * 26) * Math.exp(-bt * 7);
+            cur.g.scale.set(1 - w * 0.07, 1 + w * 0.14, 1 - w * 0.07);
+            if (bt > 0.8) this.bounces.delete(p.id);
+          } else cur.g.scale.setScalar(1);
+        }
         continue;
       }
       if (cur) {
@@ -610,10 +694,13 @@ export class World {
       const g = makePerson({ seed: id * 13 + 5 });
       const grumpy = makeBadge('😠');
       const happy = makeBadge('😄');
-      g.add(grumpy, happy);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), new THREE.MeshBasicMaterial());
+      hit.position.y = 0.35;
+      hit.visible = false;
+      g.add(grumpy, happy, hit);
       g.position.set(home.x, 0, home.z + 1.2);
       this.scene.add(g);
-      this.walkers.push({ g, id, x: home.x, z: home.z + 1.2, tx: home.x, tz: home.z + 1.2, wait: Math.random() * 2, phase: 0, dosing: false, grumpy, happy });
+      this.walkers.push({ g, id, x: home.x, z: home.z + 1.2, tx: home.x, tz: home.z + 1.2, wait: Math.random() * 2, phase: 0, dosing: false, hold: 0, coughIn: 4 + Math.random() * 10, hit, grumpy, happy });
     }
     const night = s.phase === 'play' && (clock(s.hour) >= 21 || clock(s.hour) < 6);
     const dep = s.dep;
@@ -633,7 +720,17 @@ export class World {
       const dz = w.tz - w.z;
       const d = Math.hypot(dx, dz);
       const speed = (c.hooked && grumpy ? 0.8 : 1.25) * (s.speed === 2 ? 2 : 1);
-      const moving = d > 0.08 && !s.paused && !s.dep.pending;
+      if (w.hold > 0) w.hold -= dt;
+      // Hooked people stop to cough now and then.
+      if (c.hooked && dep.s.tol > 0.2 && !night) {
+        w.coughIn -= dt;
+        if (w.coughIn <= 0) {
+          w.coughIn = 7 + Math.random() * 10;
+          w.hold = Math.max(w.hold, 0.9);
+          this.puffs.spawn(w.x, 0.62, w.z, 0xcfc8d6, 3, 0.18, 0.8);
+        }
+      }
+      const moving = d > 0.08 && !s.paused && !s.dep.pending && w.hold <= 0;
       if (moving) {
         const step = Math.min(d, speed * dt);
         w.x += (dx / d) * step;
@@ -791,6 +888,11 @@ export class World {
             if (spear) spear.position.z = -0.25;
           }
           break;
+        case 'coins': {
+          const p = plotById(e.plot);
+          this.puffs.spawn(p.x, 1.4, p.z, 0xffd23f, Math.min(6, 2 + Math.floor(e.amount / 6)), 0.3, 1);
+          break;
+        }
         case 'stopped':
           this.puffs.spawn(e.at[0], 0.5, e.at[1], 0xffffff, 6, 0.6, 0.8);
           break;

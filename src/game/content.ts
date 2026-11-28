@@ -16,12 +16,23 @@ export interface Source {
   guess?: { q: string; options: string[]; answer: number; after: string };
 }
 
+export type Speaker = 'velvet' | 'bram' | 'narrator';
+export interface Line {
+  who: Speaker;
+  text: string;
+}
+
 export interface SeasonContent {
   /** The trick this season is built around, named in the Chronicle. */
   trick: string;
-  pitch: string[];
-  thanks: string;
-  refused: string;
+  /** VYBE's pitch, line by line. */
+  intro: Line[];
+  /** Questions the ruler can ask before deciding. Each can be asked once. */
+  questions: { id: string; ask: string; reply: Line[]; scouts?: boolean }[];
+  acceptLabel: string;
+  declineLabel: string;
+  thanks: Line[];
+  refused: Line[];
   /** What the scouts can check before you decide. You only have 2 scouts. */
   sources: Source[];
 }
@@ -34,13 +45,28 @@ export interface SeasonContent {
 export const SEASONS: SeasonContent[] = [
   {
     trick: 'A free gift',
-    pitch: [
-      'Greetings, ruler! VYBE brings a gift.',
-      'A Cloud Well for your square. Bubblegum, Mango Ice, Blue Razz.',
-      'Every kingdom on the coast has one. And the first one is free!',
+    intro: [
+      { who: 'velvet', text: 'Ruler of Clearhaven! What a kingdom you are building.' },
+      { who: 'velvet', text: 'Farms. A market. A castle that keeps getting taller. VYBE has been watching.' },
+      { who: 'velvet', text: 'We would like to invest in you. Have you heard of Flavoured Air?' },
+      { who: 'velvet', text: 'Bubblegum. Mango Ice. Blue Razz. It just helps people have fun.' },
+      { who: 'velvet', text: 'We will build a Cloud Well in your square. Free. Every kingdom on the coast has one.' },
+      { who: 'bram', text: "Free, ruler! And everyone's got one. What's the harm?" },
     ],
-    thanks: 'Wise ruler! Your people will thank you.',
-    refused: "Pity. We'll set up a stall by your market anyway. Your young folk will find us.",
+    questions: [
+      { id: 'free', ask: 'Why is it free?', reply: [{ who: 'velvet', text: 'Think of it as an investment. In our friendship.' }, { who: 'narrator', text: "She didn't really answer that." }] },
+      { id: 'inside', ask: "What's actually in it?", reply: [{ who: 'velvet', text: 'Flavour! And fun!' }, { who: 'narrator', text: 'Send your scouts to find out.' }], scouts: true },
+    ],
+    acceptLabel: 'Deal. My people deserve some fun.',
+    declineLabel: 'No. Not in Clearhaven.',
+    thanks: [
+      { who: 'velvet', text: 'Wonderful! Your people will thank you.' },
+      { who: 'bram', text: 'Fun for everyone!' },
+    ],
+    refused: [
+      { who: 'velvet', text: "Pity. We'll set up a stall by your market anyway. Your young folk will find us." },
+      { who: 'bram', text: 'Was that wise, ruler? They seemed so friendly.' },
+    ],
     sources: [
       { id: 'label', icon: '🏷️', title: "VYBE's label", says: '"Just flavoured air. Totally safe."', who: 'The seller. They make money if you say yes.', trust: 'low' },
       { id: 'alchemist', icon: '⚗️', title: 'The royal tester', says: 'I tested it. It has nicotine in it. Nicotine is addictive: the more you have, the more you need.', who: 'Someone with nothing to sell.', trust: 'high' },
@@ -53,13 +79,20 @@ export const SEASONS: SeasonContent[] = [
   },
   {
     trick: '"Nicotine-free"',
-    pitch: [
-      'Ruler! Meet Zero Clouds, new from VYBE.',
-      'Zero nicotine. Zero worries. Just the flavour your people love.',
-      'Surely you can say yes to that?',
+    intro: [
+      { who: 'velvet', text: 'Ruler! Lovely to see you again.' },
+      { who: 'velvet', text: 'Some people worried about our clouds. So we listened.' },
+      { who: 'velvet', text: 'Meet Zero Clouds. Zero nicotine. Zero worries. Just flavour.' },
+      { who: 'bram', text: "Zero! You can't say no to zero, ruler." },
     ],
-    thanks: 'Lovely. The jars arrive tomorrow.',
-    refused: 'Your loss. Our stall will stock them anyway.',
+    questions: [
+      { id: 'free', ask: 'Is it really zero?', reply: [{ who: 'velvet', text: 'It says so on the jar!' }, { who: 'narrator', text: 'A label is only as honest as whoever wrote it.' }] },
+      { id: 'inside', ask: 'Can my scouts check?', reply: [{ who: 'velvet', text: 'If you must.' }], scouts: true },
+    ],
+    acceptLabel: 'Fine. Zero sounds safe.',
+    declineLabel: 'No thanks. Not even zero.',
+    thanks: [{ who: 'velvet', text: 'Lovely. The jars arrive tomorrow.' }],
+    refused: [{ who: 'velvet', text: 'Your loss. Our stall will stock them anyway.' }],
     sources: [
       { id: 'label', icon: '🏷️', title: 'The jar', says: '"0% nicotine." In big pink letters.', who: 'The seller wrote it.', trust: 'low' },
       { id: 'alchemist', icon: '⚗️', title: 'The royal tester', says: 'I tested 8 jars. 1 had nicotine in it after all, and more than the law allows.', who: 'Someone with nothing to sell.', trust: 'high' },
@@ -69,21 +102,28 @@ export const SEASONS: SeasonContent[] = [
   },
   {
     trick: 'Everyone is doing it',
-    pitch: [
-      'Hear ye! The famous bard Lyra sings of VYBE!',
-      'Everyone who is anyone has a cloud. Even Sir Gale, the champion!',
-      "Don't let Clearhaven be the only kingdom left out.",
+    intro: [
+      { who: 'velvet', text: 'Hear ye! Have you heard Lyra, the most famous bard in the land?' },
+      { who: 'velvet', text: 'She sings about VYBE in every town square. Everyone who is anyone has a cloud.' },
+      { who: 'velvet', text: "Even Sir Gale, the champion! Don't let Clearhaven be the only kingdom left out." },
+      { who: 'bram', text: 'If Sir Gale does it, ruler...' },
     ],
-    thanks: 'Lyra will sing of your wisdom!',
-    refused: 'Then Lyra will sing to your young people instead.',
+    questions: [
+      { id: 'free', ask: 'Does everyone really?', reply: [{ who: 'velvet', text: 'Well. Everyone who matters.' }, { who: 'narrator', text: 'Feeling like everyone is not the same as everyone.' }] },
+      { id: 'inside', ask: 'Let my scouts look into it.', reply: [{ who: 'velvet', text: 'Be quick. Lyra is very popular.' }], scouts: true },
+    ],
+    acceptLabel: "Alright. We won't be left out.",
+    declineLabel: "No. We're fine as we are.",
+    thanks: [{ who: 'velvet', text: 'Lyra will sing of your wisdom!' }],
+    refused: [{ who: 'velvet', text: 'Then Lyra will sing to your young people instead.' }],
     sources: [
       { id: 'label', icon: '🎵', title: "Lyra's song", says: '"Every cool kid in every land, a pink cloud in every hand!"', who: 'VYBE pays Lyra to sing it.', trust: 'low' },
-      { id: 'alchemist', icon: '✉️', title: 'A letter from Sir Gale', says: 'VYBE paid me to hold one for a painting. I don\'t even use it.', who: 'The champion himself.', trust: 'high' },
+      { id: 'alchemist', icon: '✉️', title: 'A letter from Sir Gale', says: "VYBE paid me to hold one for a painting. I don't even use it.", who: 'The champion himself.', trust: 'high' },
       {
         id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'Most people in every kingdom we visited have never touched one.', who: 'Your own people, who counted.', trust: 'high',
         guess: { q: 'Guess first: how many young people use clouds?', options: ['Most of them', 'About half', 'Fewer than 1 in 10'], answer: 2, after: 'It feels like everyone when it is all over your feed. It is not.' },
       },
-      { id: 'prices', icon: '📜', title: 'The small print', says: '"Paid promotion."', who: "Written under the poster. Tiny.", trust: 'high' },
+      { id: 'prices', icon: '📜', title: 'The small print', says: '"Paid promotion."', who: 'Written under the poster. Tiny.', trust: 'high' },
     ],
   },
 ];
@@ -121,6 +161,17 @@ export const STEWARD: Record<string, string> = {
   peace: 'Peace, for now. Grow Clearhaven. VYBE always comes back with something new.',
   caravan: 'A pink wagon is coming up the road. VYBE is back.',
   wall: 'The new palisade is up! More land for Clearhaven.',
+};
+
+/** What citizens say when you tap them, by how they're doing. Mirrors Josh. */
+export const CHATTER: Record<string, string[]> = {
+  normal: ['Lovely day, ruler!', 'The market is busy today.', 'Have you seen the new houses?', 'Long live Clearhaven!', 'Fresh bread at the farm!'],
+  buzz: ['Mango Ice hits different!', "Everyone's at the well. Come on!", "Just one more. It's free!", 'This is so fun.'],
+  more: ['Just popping to the well again.', "It doesn't feel like it used to.", 'I only have it with my mates. Mostly.', 'One more and I will get back to work.'],
+  grumpy: ["Where's the cloud cart?!", "Leave me alone. I'm fine.", "I can't focus on anything.", "Don't talk to me till I've had a cloud."],
+  denial: ["I'm not hooked. I could stop any time.", "It's just flavoured air.", "Everyone does it. It's normal."],
+  withdrawal: ['The first days are rough.', 'Went for a walk instead. It helped.', 'The cravings come and go.', 'Talking to the healer helped.'],
+  recovered: ['I feel like me again.', 'I sleep better now.', 'Glad that is over.', 'Fancy a game of football?'],
 };
 
 export const SIGN_ORDER: SignId[] = ['buzz', 'more', 'grumpy', 'paying', 'auto'];

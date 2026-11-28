@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { plotById } from './game/config';
+import { gateZ, plotById } from './game/config';
 import { Game } from './game/game';
 import { preload } from './scene/assets';
 import { World } from './scene/World';
@@ -12,9 +12,10 @@ import { Sheet } from './ui/Sheet';
 import { Title } from './ui/Title';
 import { hush, speak } from './ui/speech';
 import { useGame } from './ui/useGame';
-import { renderThumbs } from './scene/thumbs';
+import { renderPortraits, renderThumbs } from './scene/thumbs';
 import { sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
+import { Chatter } from './ui/Chatter';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -38,6 +39,7 @@ export default function App() {
     preload((d, t) => setProgress(Math.min(0.99, d / t)))
       .then(() => {
         renderThumbs(['castle', 'farm', 'house', 'market', 'tower', 'barracks', 'healer', 'field', 'well', 'stall']);
+        renderPortraits();
         setProgress(1);
       })
       .catch(() => setFailed(true));
@@ -58,6 +60,7 @@ export default function App() {
     };
     w.onFx = (e) => {
       if (e.type === 'built') sfx('build');
+      if (e.type === 'coins') sfx('coin');
       if (e.type === 'arrow') sfx('arrow');
       if (e.type === 'stopped') sfx('poof');
       if (e.type === 'through') sfx('sad');
@@ -94,8 +97,13 @@ export default function App() {
   }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
 
-  // Close the panel when the phase changes.
-  useEffect(() => setSel(null), [s.phase]);
+  // Close the panel when the phase changes; the camera visits VYBE's wagon during the offer.
+  useEffect(() => {
+    setSel(null);
+    if (!world) return;
+    if (s.phase === 'offer') world.focus(1.6, gateZ(s.wall) + 1.5, 22);
+    else if (s.phase === 'play') world.focus(0, 0.8, 40 + (s.wall - 1) * 10);
+  }, [s.phase, world]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -122,6 +130,7 @@ export default function App() {
       {inWorld && (
         <>
           <Overlays game={game} world={world} onPick={setSel} />
+          <Chatter game={game} world={world} />
           <Hud
             game={game}
             readAloud={readAloud}

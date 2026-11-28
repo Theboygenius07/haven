@@ -350,3 +350,57 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .mini-fb { margin: 0; font-size: 14px; font-weight: 700; border-radius: 10px; padding: 6px 10px; }
 .mini-fb.ok { background: #e3f6e6; color: #1f5a2c; }
 .mini-fb.no { background: #fff3c4; color: #6b4b00; }
+
+/* press feedback everywhere */
+.icon-btn, .pad, .coin-bubble, .organ, .care-btn, .chip-btn, .mode, .patient, .patient-badge, .pill.auto, .q-now, .choice {
+  transition: transform 0.12s cubic-bezier(.3,1.6,.6,1), box-shadow 0.12s;
+}
+.icon-btn:active, .pad:active, .coin-bubble:active, .organ:active, .care-btn:active, .chip-btn:active, .patient:active, .patient-badge:active, .pill.auto:active, .q-now:active, .choice:active { transform: scale(0.93); }
+.pad:hover, .organ:hover, .care-btn:hover, .chip-btn:hover, .choice:hover { transform: translateY(-2px); }
+.pill.work.low { background: #fde8e6; color: #9a2f25; }
+.pill.work .down { font-size: 12px; animation: bob 0.8s ease-in-out infinite; }
+.pill.auto { border: 0; cursor: pointer; font-weight: 800; font-size: 15px; }
+.pill.auto.on { background: var(--gold); }
+
+/* story dialogue */
+.story { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px;
+  padding: 12px 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(43,34,51,0) 35%, rgba(43,34,51,0.55)); }
+.dlg { position: relative; width: min(860px, 100%); background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 18px 18px 18px 168px; min-height: 140px;
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer; animation: pop .3s ease-out; border: 3px solid transparent; }
+.dlg.velvet { border-color: #ffb3dc; }
+.dlg.bram { border-color: #c9d9a6; }
+.dlg.narrator { padding-left: 22px; background: #2b2233; color: #fff; }
+.dlg-face { position: absolute; left: 6px; bottom: 6px; width: 160px; height: 160px; }
+.dlg-face img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
+.dlg-face span { display: grid; place-items: center; width: 120px; height: 120px; margin: 20px; border-radius: 50%; background: var(--pink); color: #fff; font: 60px 'Lilita One'; }
+.dlg-main { flex: 1; min-width: 0; }
+.dlg-name { display: inline-block; font-family: 'Lilita One', sans-serif; font-size: 18px; padding: 2px 12px; border-radius: 999px; margin-bottom: 6px; }
+.dlg.velvet .dlg-name { background: var(--pink); color: #fff; }
+.dlg.bram .dlg-name { background: #6b8f3a; color: #fff; }
+.dlg-text { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.4; min-height: 2.8em; }
+.dlg-text.narr { font-style: italic; font-weight: 700; color: #ffe9a8; }
+.dlg-next { position: absolute; right: 18px; bottom: 12px; color: var(--ink-2); animation: bob .8s ease-in-out infinite; }
+.dlg.narrator .dlg-next { color: #fff; }
+.choices { width: min(860px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; animation: pop .25s ease-out; }
+.choice { border: 0; border-radius: 16px; padding: 14px 16px; text-align: left; font-weight: 800; font-size: 17px; background: var(--paper); box-shadow: 0 4px 0 var(--edge); display: flex; gap: 10px; align-items: center; min-height: 56px; }
+.choice span { font-size: 22px; }
+.choice.ask { background: #eef5ff; box-shadow: 0 4px 0 #bcd3f0; }
+.choice.yes { background: #ffe3f2; box-shadow: 0 4px 0 #f3a6cf; }
+.choice.no { background: #e3f6e6; box-shadow: 0 4px 0 #a9d9b3; }
+.choice:disabled { opacity: .45; }
+.scouts-card { width: min(860px, 100%); background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 14px; display: grid; gap: 10px; animation: pop .25s ease-out; max-height: 62vh; overflow: auto; }
+.scouts-card .scouts-head { margin: 0; }
+@media (max-width: 640px) {
+  .dlg { padding: 16px 14px 14px 104px; min-height: 120px; }
+  .dlg-face { width: 100px; height: 100px; }
+  .dlg-text { font-size: 17px; }
+  .choices { grid-template-columns: 1fr; }
+}
+
+/* speech bubbles */
+.chatter .bubble { pointer-events: none; background: #fff; border-radius: 14px; padding: 6px 10px; font-weight: 800; font-size: 14px; max-width: 200px;
+  box-shadow: 0 3px 0 rgba(0,0,0,.12), 0 6px 14px rgba(0,0,0,.15); animation: bubble-in .25s cubic-bezier(.3,1.6,.6,1); white-space: normal; text-align: center; }
+.chatter .bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.chatter .bubble.tapped { font-size: 16px; padding: 8px 12px; max-width: 240px; outline: 3px solid var(--gold); }
+.chatter .bubble b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--gold-d); }
+@keyframes bubble-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }

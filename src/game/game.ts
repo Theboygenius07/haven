@@ -55,6 +55,8 @@ export interface State {
   hour: number;
   paused: boolean;
   speed: 1 | 2;
+  /** Collect coins automatically (unlocked after the tutorial teaches tapping). */
+  autoCollect: boolean;
   buildings: Record<string, Building>;
   citizens: Citizen[];
   questIndex: number;
@@ -66,6 +68,8 @@ export interface State {
     judged: Record<string, boolean>;
     /** Their guess before seeing a source, as an option index. */
     guessed: Record<string, number>;
+    /** Questions the ruler asked VYBE before deciding. */
+    asked: string[];
   };
   dep: {
     active: boolean;
@@ -108,11 +112,12 @@ export function newState(mode: Mode = 'season'): State {
     hour: TUNE.startHour,
     paused: false,
     speed: 1,
+    autoCollect: false,
     buildings: { castle: { plot: 'castle', kind: 'castle', level: 1, stored: 0 } },
     citizens,
     questIndex: 0,
     shipAt: null,
-    offer: { checked: [], decision: null, judged: {}, guessed: {} },
+    offer: { checked: [], decision: null, judged: {}, guessed: {}, asked: [] },
     dep: {
       active: false,
       source: null,
@@ -304,6 +309,10 @@ export class Game {
     if (!(sourceId in this.state.offer.judged)) this.state.offer.judged[sourceId] = right;
     this.changed();
     return right;
+  }
+  ask(questionId: string) {
+    if (!this.state.offer.asked.includes(questionId)) this.state.offer.asked.push(questionId);
+    this.changed();
   }
   guess(sourceId: string, option: number) {
     if (!(sourceId in this.state.offer.guessed)) this.state.offer.guessed[sourceId] = option;
@@ -531,7 +540,26 @@ export class Game {
       const k = KINDS[b.kind];
       if (!k.rate) continue;
       b.stored = Math.min(k.cap * b.level, b.stored + k.rate * b.level * prod * dt);
+      if (s.autoCollect && b.stored >= Math.min(10, k.cap * b.level * 0.5)) {
+        const amount = Math.floor(b.stored);
+        b.stored -= amount;
+        s.coins += amount;
+        s.collected += amount;
+        this.fx.push({ type: 'coins', plot: b.plot, amount });
+      }
     }
+  }
+  /** How hard your people are working, as a share of normal (1 = 100%). */
+  workRate(): number {
+    return D.productivity(this.mood());
+  }
+  canAutoCollect(): boolean {
+    return this.state.phase === 'play' || this.state.questIndex > 1;
+  }
+  toggleAuto() {
+    if (!this.canAutoCollect()) return;
+    this.state.autoCollect = !this.state.autoCollect;
+    this.changed();
   }
 
   /** Things that happen at set times of day. */

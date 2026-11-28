@@ -1,6 +1,6 @@
 // Sound effects, synthesised with Web Audio (no files to download).
 
-type Sfx = 'click' | 'coin' | 'build' | 'arrow' | 'poof' | 'bell' | 'horn' | 'cheer' | 'quest' | 'sad';
+type Sfx = 'chat' | 'click' | 'coin' | 'build' | 'arrow' | 'poof' | 'bell' | 'horn' | 'cheer' | 'quest' | 'sad';
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -57,6 +57,10 @@ export function sfx(name: Sfx) {
   if (!ctx || muted) return;
   if (ctx.state === 'suspended') void ctx.resume();
   switch (name) {
+    case 'chat':
+      tone(520, 0, 0.07, 'sine', 0.07, 200);
+      tone(780, 0.07, 0.09, 'sine', 0.06, 160);
+      break;
     case 'click':
       tone(660, 0, 0.06, 'triangle', 0.08);
       break;

@@ -38,7 +38,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
 
   useEffect(() => {
     if (!world) return;
-    world.onFrame = () => {
+    return world.addFrameListener(() => {
       for (const it of items.current) {
         const el = refs.current.get(it.key);
         if (!el) continue;
@@ -46,10 +46,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
         el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
         el.style.visibility = p.on ? 'visible' : 'hidden';
       }
-    };
-    return () => {
-      world.onFrame = null;
-    };
+    });
   }, [world]);
 
   const set = (key: string) => (el: HTMLElement | null) => {

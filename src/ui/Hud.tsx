@@ -19,6 +19,7 @@ interface HudProps {
 export function Hud({ game, readAloud, onReadAloud }: HudProps) {
   const s = useGame(game);
   const mood = game.mood();
+  const work = game.workRate();
   const h = clock(s.hour);
   const time = s.phase === 'play' ? `${String(Math.floor(h)).padStart(2, '0')}:00` : '';
   return (
@@ -37,6 +38,16 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
           <span aria-hidden>{moodFace(mood)}</span>
           <span className="bar"><i style={{ width: `${mood}%` }} /></span>
         </div>
+        <div className={`pill work ${work < 0.85 ? 'low' : ''}`} title="How hard your people are working" aria-label={`Work rate ${Math.round(work * 100)} percent`}>
+          <span aria-hidden>⚒️</span>
+          <b>{Math.round(work * 100)}%</b>
+          {work < 0.85 && <span className="down" aria-hidden>▼</span>}
+        </div>
+        {game.canAutoCollect() && (
+          <button className={`pill auto ${s.autoCollect ? 'on' : ''}`} onClick={() => game.toggleAuto()} aria-pressed={s.autoCollect}>
+            <Coin /> Auto {s.autoCollect ? 'on' : 'off'}
+          </button>
+        )}
       </div>
       <div className="hud-right">
         <SoundToggle />

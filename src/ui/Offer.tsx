@@ -1,135 +1,199 @@
-// VYBE's emissary arrives with a gift. The skill practised here: making a
-// decision when the information you're given is incomplete or unreliable.
-// You have 2 scouts, so you have to choose what to check.
+// VYBE arrives: a story conversation. Velvet pitches, Bram cheers her on, and
+// the ruler can ask questions, send scouts, then decide. The skill practised
+// is deciding when the information you're given is incomplete or unreliable.
 
-import { useState } from 'react';
-import { EMISSARY_NAME, seasonContent } from '../game/content';
+import { useEffect, useState } from 'react';
+import { EMISSARY_NAME, Line, Source, seasonContent } from '../game/content';
 import type { Game } from '../game/game';
+import { portrait } from '../scene/thumbs';
+import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
 
-export function Offer({ game }: { game: Game }) {
-  const s = useGame(game);
-  const [reply, setReply] = useState<string | null>(null);
-  const left = 2 - s.offer.checked.length;
-  const C = seasonContent(s.season);
-
-  const choose = (c: 'accept' | 'decline') => {
-    const line = c === 'accept' ? C.thanks : C.refused;
-    setReply(line);
-    speakIf(line);
-    window.setTimeout(() => game.decide(c), 2600);
-  };
-
-  return (
-    <div className="modal-wrap">
-      <div className="offer" role="dialog" aria-label="VYBE's offer">
-        <div className="envoy">
-          <div className="envoy-portrait" aria-hidden>
-            <span>V</span>
-          </div>
-          <div className="envoy-text">
-            <div className="who">{EMISSARY_NAME}{s.season > 1 ? ` · Season ${s.season}` : ''}</div>
-            {(reply ? [reply] : C.pitch).map((l) => (
-              <p key={l}>{l}</p>
-            ))}
-          </div>
-          {canSpeak() && (
-            <button className="icon-btn" onClick={() => speak(reply ?? C.pitch)} aria-label="Read aloud">
-              🔊
-            </button>
-          )}
-        </div>
-
-        {!reply && (
-          <>
-            <div className="scouts-head">
-              <b>Before you decide, send your scouts.</b>
-              <span className="scouts-left">
-                {'🧭'.repeat(left)}
-                {'⚫'.repeat(2 - left)} {left} left
-              </span>
-            </div>
-            <div className="sources">
-              {C.sources.map((src) => {
-                const open = s.offer.checked.includes(src.id);
-                const guessed = s.offer.guessed[src.id];
-                const needGuess = open && src.guess && guessed === undefined;
-                const judged = s.offer.judged[src.id];
-                return (
-                  <div key={src.id} className={`source ${open ? 'open' : ''}`}>
-                    <div className="src-title">
-                      <span aria-hidden>{src.icon}</span> {src.title}
-                    </div>
-                    {!open && (
-                      <button className="btn small" disabled={left === 0} onClick={() => game.check(src.id)}>
-                        Send a scout
-                      </button>
-                    )}
-                    {needGuess && (
-                      <>
-                        <p className="says">{src.guess!.q}</p>
-                        <div className="chips">
-                          {src.guess!.options.map((o, i) => (
-                            <button key={o} className="chip-btn" onClick={() => game.guess(src.id, i)}>
-                              {o}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    {open && !needGuess && (
-                      <>
-                        <p className="says">{src.says}</p>
-                        {src.guess && guessed !== undefined && (
-                          <p className={`mini-fb ${guessed === src.guess.answer ? 'ok' : 'no'}`}>
-                            You guessed "{src.guess.options[guessed]}". {src.guess.after}
-                          </p>
-                        )}
-                        {judged === undefined ? (
-                          <div className="trust-ask">
-                            <span>Trust it?</span>
-                            <button className="chip-btn" onClick={() => game.judge(src.id, true, src.trust)} aria-label="Yes, trust it">
-                              👍
-                            </button>
-                            <button className="chip-btn" onClick={() => game.judge(src.id, false, src.trust)} aria-label="No, don't trust it">
-                              👎
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="who-tells">
-                            <span className={`trust ${src.trust}`}>
-                              {judged ? '✓ ' : '✗ '}
-                              {src.trust === 'high' ? 'Trustworthy' : 'Wants your money'}
-                            </span>
-                            {src.who}
-                          </p>
-                        )}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="decide">
-              <button className="btn pink big" onClick={() => choose('accept')}>
-                Accept the gift
-              </button>
-              <button className="btn big" onClick={() => choose('decline')}>
-                No thanks
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
+const NAMES = { velvet: EMISSARY_NAME, bram: 'Bram, your steward', narrator: '' };
 
 let auto = false;
 export function setAutoSpeak(on: boolean) {
   auto = on;
 }
-function speakIf(text: string) {
-  if (auto) speak(text);
+
+/** Text that types itself out. Returns the visible text and whether it's done. */
+function useTypewriter(text: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0);
+    if (auto) speak(text);
+    const id = window.setInterval(() => setN((v) => (v >= text.length ? v : v + 1)), 22);
+    return () => window.clearInterval(id);
+  }, [text]);
+  return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
+}
+
+export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void }) {
+  const s = useGame(game);
+  const C = seasonContent(s.season);
+  const [queue, setQueue] = useState<Line[]>(C.intro);
+  const [i, setI] = useState(0);
+  const [scouts, setScouts] = useState(false);
+  const [ending, setEnding] = useState<'accept' | 'decline' | null>(null);
+  const line = queue[i];
+  const tw = useTypewriter(line?.text ?? '');
+  const atChoices = i >= queue.length - 1 && tw.done && !ending;
+
+  const next = () => {
+    if (!tw.done) return tw.finish();
+    if (i < queue.length - 1) {
+      sfx('click');
+      setI(i + 1);
+    } else if (ending) {
+      game.decide(ending);
+      onDecided?.();
+    }
+  };
+
+  const say = (lines: Line[]) => {
+    setQueue(lines);
+    setI(0);
+  };
+
+  const ask = (q: (typeof C.questions)[number]) => {
+    game.ask(q.id);
+    say(q.reply);
+    if (q.scouts) setScouts(true);
+  };
+
+  const decide = (c: 'accept' | 'decline') => {
+    setScouts(false);
+    setEnding(c);
+    say(c === 'accept' ? C.thanks : C.refused);
+  };
+
+  const who = line?.who ?? 'velvet';
+  const face = who === 'narrator' ? undefined : portrait(who);
+  return (
+    <div className="story">
+      {scouts && !ending && <Scouts game={game} sources={C.sources} onClose={() => setScouts(false)} />}
+      <div className={`dlg ${who}`} onClick={next} role="dialog" aria-label="VYBE's offer">
+        {who !== 'narrator' && (
+          <div className="dlg-face">{face ? <img src={face} alt="" /> : <span>{who === 'velvet' ? 'V' : 'B'}</span>}</div>
+        )}
+        <div className="dlg-main">
+          {who !== 'narrator' && <div className="dlg-name">{NAMES[who]}</div>}
+          <p className={`dlg-text ${who === 'narrator' ? 'narr' : ''}`}>{tw.shown}</p>
+          {!atChoices && <span className="dlg-next" aria-hidden>▼</span>}
+        </div>
+        {canSpeak() && line && (
+          <button
+            className="icon-btn small"
+            onClick={(e) => {
+              e.stopPropagation();
+              speak(line.text);
+            }}
+            aria-label="Read aloud"
+          >
+            🔊
+          </button>
+        )}
+      </div>
+      {atChoices && (
+        <div className="choices">
+          {C.questions.map((q) => (
+            <button key={q.id} className="choice ask" disabled={s.offer.asked.includes(q.id) && !q.scouts} onClick={() => (s.offer.asked.includes(q.id) && q.scouts ? setScouts(true) : ask(q))}>
+              <span aria-hidden>{q.scouts ? '🧭' : '❓'}</span> {q.ask}
+            </button>
+          ))}
+          <button className="choice yes" onClick={() => decide('accept')}>
+            <span aria-hidden>🤝</span> {C.acceptLabel}
+          </button>
+          <button className="choice no" onClick={() => decide('decline')}>
+            <span aria-hidden>✋</span> {C.declineLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Send 2 scouts to 4 sources. Guess first where asked; judge trust before you're told. */
+function Scouts({ game, sources, onClose }: { game: Game; sources: Source[]; onClose: () => void }) {
+  const s = useGame(game);
+  const left = 2 - s.offer.checked.length;
+  return (
+    <div className="scouts-card" role="dialog" aria-label="Scouts">
+      <div className="scouts-head">
+        <b>Send your scouts</b>
+        <span className="scouts-left">
+          {'🧭'.repeat(left)}
+          {'⚫'.repeat(2 - left)} {left} left
+        </span>
+        <button className="icon-btn small" onClick={onClose} aria-label="Back to the conversation">
+          ✕
+        </button>
+      </div>
+      <div className="sources">
+        {sources.map((src) => {
+          const open = s.offer.checked.includes(src.id);
+          const guessed = s.offer.guessed[src.id];
+          const needGuess = open && src.guess && guessed === undefined;
+          const judged = s.offer.judged[src.id];
+          return (
+            <div key={src.id} className={`source ${open ? 'open' : ''}`}>
+              <div className="src-title">
+                <span aria-hidden>{src.icon}</span> {src.title}
+              </div>
+              {!open && (
+                <button className="btn small" disabled={left === 0} onClick={() => game.check(src.id)}>
+                  Send a scout
+                </button>
+              )}
+              {needGuess && (
+                <>
+                  <p className="says">{src.guess!.q}</p>
+                  <div className="chips">
+                    {src.guess!.options.map((o, i) => (
+                      <button key={o} className="chip-btn" onClick={() => game.guess(src.id, i)}>
+                        {o}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {open && !needGuess && (
+                <>
+                  <p className="says">{src.says}</p>
+                  {src.guess && guessed !== undefined && (
+                    <p className={`mini-fb ${guessed === src.guess.answer ? 'ok' : 'no'}`}>
+                      You guessed "{src.guess.options[guessed]}". {src.guess.after}
+                    </p>
+                  )}
+                  {judged === undefined ? (
+                    <div className="trust-ask">
+                      <span>Trust it?</span>
+                      <button className="chip-btn" onClick={() => sfx(game.judge(src.id, true, src.trust) ? 'quest' : 'sad')} aria-label="Yes, trust it">
+                        👍
+                      </button>
+                      <button className="chip-btn" onClick={() => sfx(game.judge(src.id, false, src.trust) ? 'quest' : 'sad')} aria-label="No, don't trust it">
+                        👎
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="who-tells">
+                      <span className={`trust ${src.trust}`}>
+                        {judged ? '✓ ' : '✗ '}
+                        {src.trust === 'high' ? 'Trustworthy' : 'Wants your money'}
+                      </span>
+                      {src.who}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button className="btn primary" onClick={onClose}>
+        Back to Velvet
+      </button>
+    </div>
+  );
 }
