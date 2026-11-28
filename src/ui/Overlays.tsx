@@ -25,6 +25,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
   const refs = useRef(new Map<string, HTMLElement>());
   const items = useRef<Item[]>([]);
   const quest = game.currentQuest();
+  const questPlot = quest?.plot ? PLOTS.find((p) => p.id === quest.plot) : undefined;
 
   const pads = PLOTS.filter((p) => !s.buildings[p.id] && game.available(p.id));
   const coins = PLOTS.filter((p) => (s.buildings[p.id]?.stored ?? 0) >= 1);
@@ -35,7 +36,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
     ...pads.map((p) => ({ key: `pad-${p.id}`, x: p.x, y: 0.4, z: p.z })),
     ...coins.map((p) => ({ key: `coin-${p.id}`, x: p.x, y: 3.2, z: p.z })),
     ...(waiting ? [{ key: 'patients', x: healer.x, y: 3.4, z: healer.z }] : []),
-    ...(quest?.plot ? [{ key: 'arrow', x: quest.plot ? PLOTS.find((p) => p.id === quest.plot)!.x : 0, y: 4.2, z: PLOTS.find((p) => p.id === quest.plot)!.z }] : []),
+    ...(questPlot ? [{ key: 'arrow', x: questPlot.x, y: s.buildings[questPlot.id] ? 3.4 : 1.6, z: questPlot.z }] : []),
   ];
 
   useEffect(() => {
@@ -62,7 +63,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
         const cost = game.costOf(p.id) ?? 0;
         const k = KINDS[p.kind];
         return (
-          <button key={p.id} ref={set(`pad-${p.id}`)} className={`pad ${quest?.plot === p.id ? 'hot' : ''} ${s.coins < cost ? 'poor' : ''}`} onClick={() => onPick(p.id)} aria-label={`Build ${k.name}, ${cost} coins`}>
+          <button key={p.id} ref={set(`pad-${p.id}`)} className={`pad ${quest?.plot === p.id ? 'hot' : ''} ${s.coins < cost ? 'poor' : ''}`} onClick={() => (s.phase === 'build' && quest?.plot === p.id && game.build(p.id) ? undefined : onPick(p.id))} aria-label={`Build ${k.name}, ${cost} coins`}>
             <BIcon kind={p.kind} size={44} />
             <small>{cost ? <><Coin />{cost}</> : 'Free'}</small>
           </button>

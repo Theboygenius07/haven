@@ -53,7 +53,7 @@ export function Hud({ game, readAloud, onReadAloud, onMenu }: HudProps) {
         </div>
         {game.canAutoCollect() && (
           <button className={`pill auto ${s.autoCollect ? 'on' : ''}`} onClick={() => game.toggleAuto()} aria-pressed={s.autoCollect}>
-            <Coin /> Auto {s.autoCollect ? 'on' : 'off'}
+            <Coin /> Auto-collect {s.autoCollect ? 'on' : 'off'}
           </button>
         )}
       </div>
