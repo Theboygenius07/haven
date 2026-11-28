@@ -21,6 +21,7 @@ import { Boosts, Shop } from './ui/Shop';
 import { CheckUp } from './ui/CheckUp';
 import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Battle';
 import { KingdomReport } from './ui/Report';
+import { Drill } from './ui/Drill';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -41,6 +42,7 @@ export default function App() {
   const [shop, setShop] = useState(false);
   const [check, setCheck] = useState<number | null>(null);
   const [report, setReport] = useState(false);
+  const [drill, setDrill] = useState(false);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -180,6 +182,16 @@ export default function App() {
             </button>
           )}
           {report && <KingdomReport game={game} onClose={() => setReport(false)} />}
+          {drill && (
+            <Drill
+              game={game}
+              onClose={() => {
+                setDrill(false);
+                game.state.paused = false;
+                setSel('barracks');
+              }}
+            />
+          )}
           {shop && (
             <Shop
               game={game}
@@ -199,6 +211,11 @@ export default function App() {
               onExamine={(id) => {
                 setSel(null);
                 setExam(id);
+                game.state.paused = true;
+              }}
+              onDrill={() => {
+                setSel(null);
+                setDrill(true);
                 game.state.paused = true;
               }}
               onCheckUp={(cid) => {

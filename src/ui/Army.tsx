@@ -7,6 +7,7 @@ import type { Game } from '../game/game';
 import { Coin } from './Coin';
 import { sfx } from './sound';
 import { useGame } from './useGame';
+import { DrillButton } from './Drill';
 
 const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: string; name: string; desc: string }[] = [
   { kind: 'spears', icon: '⚔️', name: 'Iron spears', desc: 'Spear guards and Riders hit harder.' },
@@ -14,13 +15,14 @@ const UPGRADES: { kind: 'spears' | 'bows' | 'shields'; icon: string; name: strin
   { kind: 'shields', icon: '🛡️', name: 'Shields', desc: 'All your troops can take more hits.' },
 ];
 
-export function Army({ game }: { game: Game }) {
+export function Army({ game, onDrill }: { game: Game; onDrill?: () => void }) {
   const s = useGame(game);
   if (!s.buildings.barracks) return <p className="hint">Build a Barracks to train an army.</p>;
   const size = game.armySize();
   const cap = game.armyCap();
   return (
     <div className="army">
+      {onDrill && <DrillButton onOpen={onDrill} />}
       <div className="army-cap">
         <span>Army</span>
         <div className="rec-bar">

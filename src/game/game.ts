@@ -7,6 +7,7 @@ import * as D from './dependence';
 import { BattleEvent, BattleSetup, BattleState, ENEMIES, Enemy, TROOPS, Troop, startBattle, stepBattle, waveSummary } from './battle';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
+import { DRILL_CARDS } from './drill';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
@@ -97,6 +98,8 @@ export interface State {
   seenEnemies: Enemy[];
   /** An enemy type to explain right now, if any. */
   meet: Enemy | null;
+  /** Saying-no drill: how many done, and how many got the best answer. */
+  drills: { done: number; best: number };
   clinic: ClinicState;
   boosts: ActiveBoost[];
   nights: number;
@@ -151,6 +154,7 @@ export function newState(mode: Mode = 'season'): State {
     report: null,
     seenEnemies: [],
     meet: null,
+    drills: { done: 0, best: 0 },
     clinic: newClinic(),
     boosts: [],
     nights: 0,
@@ -875,6 +879,25 @@ export class Game {
     this.changed();
     return true;
   }
+  /** Answer a saying-no drill card. A great answer trains a free Spear guard. */
+  drill(cardId: string, option: number) {
+    const s = this.state;
+    const card = DRILL_CARDS.find((c) => c.id === cardId);
+    if (!card) return null;
+    const o = card.options[option];
+    s.drills.done++;
+    let trained = false;
+    if (o.score === 2) {
+      s.drills.best++;
+      if (this.armySize() + TROOPS.spear.space <= this.armyCap()) {
+        s.army.spear++;
+        trained = true;
+      }
+    }
+    this.changed();
+    return { ...o, trained };
+  }
+
   /** What the scouts say is coming tonight, if VYBE is angry. */
   scoutReport(): Partial<Record<Enemy, number>> | null {
     const s = this.state;

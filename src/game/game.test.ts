@@ -228,3 +228,20 @@ describe('the ward', () => {
     expect(g.state.nights).toBeGreaterThan(0);
   });
 });
+
+describe('saying-no drill', () => {
+  it('a great answer trains a free Spear guard', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline');
+    g.state.coins = 100;
+    g.build('barracks');
+    const before = g.state.army.spear;
+    const r = g.drill('party', 1);
+    expect(r?.score).toBe(2);
+    expect(g.state.army.spear).toBe(before + 1);
+    g.drill('everyone', 2);
+    expect(g.state.army.spear).toBe(before + 1);
+    expect(g.state.drills).toEqual({ done: 2, best: 1 });
+  });
+});

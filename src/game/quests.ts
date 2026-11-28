@@ -32,6 +32,7 @@ export function playGoals(s: State): Quest[] {
       { id: 'healer', text: "Why is everyone slowing down? Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 10 },
       { id: 'patient', text: 'Examine a patient and give them a bed', plot: 'healer', done: (st) => st.clinic.ward.length > 0 || st.clinic.cured > 0, reward: 15 },
       { id: 'barracks', text: 'Build a barracks and train an army', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
+      { id: 'drill', text: 'Practise saying no at the Barracks', plot: 'barracks', done: (st) => st.drills.best > 0, reward: 10 },
       { id: 'close', text: "Shut VYBE's well for good", plot: source, done: (st) => st.dep.closedAtH !== null, reward: 0 },
     ];
   }

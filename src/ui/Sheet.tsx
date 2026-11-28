@@ -13,7 +13,7 @@ import { SYMPTOMS } from '../game/clinic';
 import { REAL } from '../game/content';
 import { Army } from './Army';
 
-export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void }) {
+export function Sheet({ game, plot, onClose, onExamine, onCheckUp, onDrill }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void; onDrill: () => void }) {
   const s = useGame(game);
   const p = plotById(plot);
   const b = s.buildings[plot];
@@ -69,7 +69,7 @@ export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Gam
           </div>
         )}
         {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} onCheckUp={onCheckUp} />}
-        {b.kind === 'barracks' && <Army game={game} />}
+        {b.kind === 'barracks' && <Army game={game} onDrill={onDrill} />}
         {b.kind === 'tower' && <p className="hint">Archers on this tower shoot at the Cloud Legion. Towers are best against 💨 Fog Cannons.</p>}
       </>
     );
