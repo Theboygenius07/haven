@@ -207,6 +207,23 @@ describe('presenter shortcuts', () => {
     expect(g.state.steward?.key).toBe('q-collect');
   });
 
+  it('the demo runs 1 to 5 in order after saying yes', () => {
+    const g = new Game();
+    g.start('season');
+    g.build('farm1');
+    g.demoJump('offer');
+    expect(g.state.phase).toBe('offer');
+    g.decide('accept');
+    g.demoJump('hooked');
+    expect(g.state.phase).toBe('play');
+    g.demoJump('hospital');
+    expect(g.waiting().length).toBeGreaterThan(0);
+    g.demoJump('battle');
+    expect(g.state.battle).not.toBeNull();
+    g.demoJump('end');
+    expect(g.state.phase).toBe('end');
+  });
+
   it('demo jumps work from the paused menu', () => {
     const g = new Game();
     g.start();
