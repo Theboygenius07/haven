@@ -19,7 +19,7 @@ npm run build    # static site in dist/
 
 It runs in any modern browser on laptops and iPads, with touch, mouse or keyboard. No accounts, and nothing is sent anywhere.
 
-Presenter mode: open the game with `?demo` on the end of the address (or press Shift+D). Pause then opens a menu with every learning moment and jumps to any point in the story.
+Pause opens a menu with every learning moment (the 3D vape, the X-ray body, the saying-no drill and the illegal-vape check). Presenter mode adds jumps to any point in the story: open the game with `?demo` on the end of the address, or press Shift+D.
 
 ## The skills, and how the game makes you use them
 
