@@ -265,9 +265,10 @@ p { margin: 0; }
   position: absolute; top: var(--under-bar); left: calc(var(--side) + var(--quests-w) + var(--s3)); right: calc(var(--side-r) + var(--quests-w) + var(--s3));
   display: flex; flex-direction: column; align-items: center; gap: var(--s2); pointer-events: none;
 }
-.hud-centre > * { pointer-events: auto; width: 100%; max-width: 520px; }
+.hud-centre > * { pointer-events: auto; }
+.hud-centre > .scout-report, .hud-centre > .battle-banner { width: 100%; max-width: 520px; }
 .paused, .toast {
-  width: auto !important; padding: var(--s2) var(--s4); border-radius: var(--r-md); background: var(--ink); color: #fff;
+  padding: var(--s2) var(--s4); border-radius: var(--r-md); background: var(--ink); color: #fff;
   font-weight: 800; font-size: var(--t-md); box-shadow: var(--sh-float); text-align: center;
 }
 .toast { animation: pop 0.3s ease-out; }
@@ -315,7 +316,7 @@ p { margin: 0; }
 .coin-bubble { background: var(--gold); box-shadow: 0 3px 0 var(--gold-d), var(--sh-float); }
 .coin-bubble b, .patient-badge b { font-family: var(--display); font-weight: 400; }
 .patient-badge { background: var(--card); box-shadow: 0 3px 0 var(--edge), var(--sh-float); outline: 3px solid var(--green); }
-.quest-arrow { font-size: 34px; pointer-events: none !important; animation: bob 0.8s ease-in-out infinite; }
+.quest-arrow { font-size: 34px; pointer-events: none; animation: bob 0.8s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
 @keyframes pop { from { transform: translateY(10px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -649,7 +650,7 @@ p { margin: 0; }
 .sg-icon { font-size: 28px; line-height: 1; }
 .sg-day { color: var(--gold-ink); }
 .signs li > div:last-child { display: grid; gap: 2px; }
-.sg-k { font-weight: 800 !important; }
+.signs .sg-k { font-weight: 800; }
 .sg-j { color: var(--pink-ink); }
 .sg-r { color: var(--ink-2); }
 .checked { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); font-weight: 700; line-height: 1.45; }
