@@ -6,6 +6,7 @@ import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
 import { Defences, RaidEvent, RaidState, newRaid, raidOver, stepRaid, volley } from './raid';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
+import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { ClinicState, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
@@ -86,6 +87,7 @@ export interface State {
   };
   raid: RaidState | null;
   clinic: ClinicState;
+  boosts: ActiveBoost[];
   nights: number;
   stopped: number;
   through: number;
@@ -132,6 +134,7 @@ export function newState(mode: Mode = 'season'): State {
     },
     raid: null,
     clinic: newClinic(),
+    boosts: [],
     nights: 0,
     stopped: 0,
     through: 0,
@@ -183,7 +186,7 @@ export class Game {
     if (!s.citizens.length) return 70;
     const hookedMood = this.hookedMood();
     const sum = s.citizens.reduce((n, c) => n + (c.hooked ? hookedMood : 70), 0);
-    return sum / s.citizens.length;
+    return Math.min(100, sum / s.citizens.length + boostTotal(s.boosts, s.hour, 'mood'));
   }
   hookedMood(): number {
     const d = this.state.dep.s;
@@ -194,7 +197,7 @@ export class Game {
   }
   support(): number {
     const b = this.state.buildings;
-    return Math.min(0.85, D.supportLevel(!!b.healer, !!b.field) + clinicSupport(this.state.clinic));
+    return Math.min(0.85, D.supportLevel(!!b.healer, !!b.field) + clinicSupport(this.state.clinic) + boostTotal(this.state.boosts, this.state.hour, 'support'));
   }
   /** Patients waiting at the Healer's House. */
   waiting() {
@@ -469,6 +472,26 @@ export class Game {
   }
   private saveIn = 5;
 
+  // ---------- shop ----------
+  /** The next empty plot where a building of this kind can go, if any. */
+  freePlotFor(kind: Kind): string | null {
+    const p = PLOTS.find((q) => q.kind === kind && !this.state.buildings[q.id] && this.available(q.id));
+    return p ? p.id : null;
+  }
+  boostActive(id: string): boolean {
+    return this.state.boosts.some((b) => b.id === id && b.until > this.state.hour);
+  }
+  buyBoost(id: string): boolean {
+    const s = this.state;
+    const b = boostById(id);
+    if (!b || s.phase !== 'play' || s.coins < b.cost || this.boostActive(id)) return false;
+    s.coins -= b.cost;
+    s.boosts = s.boosts.filter((x) => x.until > s.hour);
+    s.boosts.push({ id, until: s.hour + b.hours });
+    this.changed();
+    return true;
+  }
+
   togglePause() {
     this.state.paused = !this.state.paused;
     this.changed();
@@ -539,7 +562,8 @@ export class Game {
     for (const b of Object.values(s.buildings)) {
       const k = KINDS[b.kind];
       if (!k.rate) continue;
-      b.stored = Math.min(k.cap * b.level, b.stored + k.rate * b.level * prod * dt);
+      const boost = b.kind === 'farm' ? farmMultiplier(s.boosts, s.hour) : 1;
+      b.stored = Math.min(k.cap * b.level * boost, b.stored + k.rate * b.level * prod * boost * dt);
       if (s.autoCollect && b.stored >= Math.min(10, k.cap * b.level * 0.5)) {
         const amount = Math.floor(b.stored);
         b.stored -= amount;
@@ -640,7 +664,8 @@ export class Game {
     const s = this.state;
     const towers = PLOTS.filter((p) => p.kind === 'tower' && s.buildings[p.id]).map((p) => ({ x: p.x, z: p.z }));
     const barracks = s.buildings.barracks;
-    return { towers, gateZ: gateZ(s.wall), bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] };
+    const bows = Math.min(TUNE.towerDamage.length - 1, s.upgrades.bows + boostTotal(s.boosts, s.hour, 'arrows'));
+    return { towers, gateZ: gateZ(s.wall), bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] };
   }
   private volleyReady = 0;
   /** Tap a peddler at night to fire at them. */

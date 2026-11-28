@@ -177,3 +177,26 @@ describe('kingdom mode', () => {
     expect(g.state.wall).toBe(1);
   });
 });
+
+describe('shop', () => {
+  it('power-ups cost coins, last a while, and help', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('accept');
+    g.state.coins = 100;
+    const before = g.support();
+    expect(g.buyBoost('talk')).toBe(true);
+    expect(g.state.coins).toBe(75);
+    expect(g.support()).toBeGreaterThan(before);
+    expect(g.buyBoost('talk')).toBe(false); // already active
+    g.state.hour += 60;
+    expect(g.boostActive('talk')).toBe(false);
+  });
+
+  it('finds the next free spot for a building', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline');
+    expect(g.freePlotFor('house')).toBe('house2');
+  });
+});

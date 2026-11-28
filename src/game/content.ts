@@ -152,7 +152,7 @@ export const STEWARD: Record<string, string> = {
   closed: 'Done. VYBE is furious. Their peddlers will come up the road at night. And our people will feel it for a few days.',
   withdrawal: 'The first days are the hardest. It gets easier each day.',
   support: 'A Healer\'s House would help them. So would something else to do, like a Games Field.',
-  raid: 'Peddlers on the road from the docks! Watch the gate.',
+  raid: 'Peddlers coming up the road! Watch the gate.',
   through: 'One got through. A few people had a cloud, and the cravings started again.',
   held: 'Not one peddler got through tonight!',
   easier: 'They are getting their old selves back. Look at the square.',

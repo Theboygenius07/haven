@@ -17,6 +17,7 @@ import { sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
 import { confetti } from './ui/juice';
+import { Boosts, Shop } from './ui/Shop';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -34,6 +35,7 @@ export default function App() {
   const [readAloud, setReadAloud] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [exam, setExam] = useState<number | null>(null);
+  const [shop, setShop] = useState(false);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -104,6 +106,12 @@ export default function App() {
   }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
 
+  // When a raid starts, look at the gate.
+  const raiding = !!s.raid;
+  useEffect(() => {
+    if (raiding && world) world.focus(0, gateZ(s.wall) - 1, 30);
+  }, [raiding, world]);
+
   // Close the panel when the phase changes; the camera visits VYBE's wagon during the offer.
   useEffect(() => {
     setSel(null);
@@ -147,6 +155,23 @@ export default function App() {
             }}
           />
           <Quests game={game} onFocus={focus} />
+          <Boosts game={game} />
+          {s.phase === 'play' && (
+            <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
+              <span aria-hidden>🛒</span>
+              <b>Shop</b>
+            </button>
+          )}
+          {shop && (
+            <Shop
+              game={game}
+              onClose={() => setShop(false)}
+              onBuilt={(plot) => {
+                setShop(false);
+                focus(plot);
+              }}
+            />
+          )}
           <Steward game={game} />
           {sel && (
             <Sheet
