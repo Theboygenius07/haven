@@ -7,9 +7,8 @@ import { moodFace, useGame } from './useGame';
 import { canSpeak, speak } from './speech';
 import { BIcon } from './BIcon';
 import { plotById } from '../game/config';
-import { useState } from 'react';
-import { isMuted, setMuted } from './sound';
 import { portrait } from '../scene/thumbs';
+import { AudioSettings } from './AudioSettings';
 
 interface HudProps {
   game: Game;
@@ -51,7 +50,7 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
         )}
       </div>
       <div className="hud-right">
-        <SoundToggle />
+        <AudioSettings />
         {canSpeak() && (
           <button className={`icon-btn ${readAloud ? 'on' : ''}`} onClick={onReadAloud} aria-pressed={readAloud} aria-label="Read aloud">
             🗣️
@@ -149,21 +148,5 @@ export function EndBanner({ game }: { game: Game }) {
         Read the Chronicle
       </button>
     </div>
-  );
-}
-
-function SoundToggle() {
-  const [m, setM] = useState(isMuted());
-  return (
-    <button
-      className="icon-btn"
-      onClick={() => {
-        setMuted(!m);
-        setM(!m);
-      }}
-      aria-label={m ? 'Sound on' : 'Sound off'}
-    >
-      {m ? '🔇' : '🔊'}
-    </button>
   );
 }

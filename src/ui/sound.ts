@@ -1,11 +1,9 @@
 // Sound effects, synthesised with Web Audio (no files to download).
 
-import { muteMusic } from './music';
-
 type Sfx = 'chat' | 'click' | 'coin' | 'build' | 'arrow' | 'poof' | 'bell' | 'horn' | 'cheer' | 'quest' | 'sad';
 
 let ctx: AudioContext | null = null;
-let muted = false;
+let muted = readSetting('sfx') === 'off';
 let lastArrow = 0;
 
 /** Call from a click: browsers only allow sound after the player interacts. */
@@ -16,10 +14,27 @@ export function unlockAudio() {
   ctx = new AC();
 }
 
+/** Sound effects on or off (music has its own switch in music.ts). */
 export const isMuted = () => muted;
 export function setMuted(m: boolean) {
   muted = m;
-  muteMusic(m);
+  saveSetting('sfx', m ? 'off' : 'on');
+}
+
+/** Small helpers for remembering audio choices on this device. */
+export function readSetting(key: string): string | null {
+  try {
+    return localStorage.getItem(`haven.audio.${key}`);
+  } catch {
+    return null;
+  }
+}
+export function saveSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(`haven.audio.${key}`, value);
+  } catch {
+    /* storage can be blocked; the setting just won't be remembered */
+  }
 }
 /** The shared audio context, once the player has tapped something. */
 export const audioContext = () => ctx;

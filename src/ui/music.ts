@@ -2,11 +2,14 @@
 // pentatonic tune by day, and war drums with horn stabs during battles.
 // Quiet on purpose, so speech and sound effects stay clear.
 
+import { readSetting, saveSetting } from './sound';
+
 type Mood = 'off' | 'day' | 'battle';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let mood: Mood = 'off';
+let musicOn = readSetting('music') !== 'off';
 let timer = 0;
 let step = 0;
 let nextAt = 0;
@@ -79,7 +82,7 @@ export function setMusic(next: Mood, audio: AudioContext | null) {
   if (!ctx) {
     ctx = audio;
     master = ctx.createGain();
-    master.gain.value = 1;
+    master.gain.value = musicOn ? 1 : 0;
     master.connect(ctx.destination);
   }
   if (next === mood) return;
@@ -90,6 +93,9 @@ export function setMusic(next: Mood, audio: AudioContext | null) {
   if (mood !== 'off') timer = window.setInterval(schedule, 100);
 }
 
-export function muteMusic(muted: boolean) {
-  if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.1);
+export const isMusicOn = () => musicOn;
+export function setMusicOn(on: boolean) {
+  musicOn = on;
+  saveSetting('music', on ? 'on' : 'off');
+  if (master && ctx) master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.1);
 }
