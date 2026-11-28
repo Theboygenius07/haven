@@ -454,3 +454,7 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .shop-note { margin: 0; font-size: 14px; font-weight: 700; color: var(--green-d); background: #e3f6e6; border-radius: 12px; padding: 8px 12px; }
 .boosts { position: absolute; top: 70px; right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
 .boost { background: var(--paper); border-radius: 999px; padding: 6px 10px; font-weight: 800; box-shadow: var(--shadow); font-size: 15px; }
+.modal-wrap, .story { z-index: 30; }
+.rs-bram { display: flex; gap: 8px; align-items: center; background: #f1f6e6; border-radius: 12px; padding: 4px 10px 4px 2px; font-weight: 700; font-size: 15px; }
+.rs-bram img { width: 48px; height: 48px; object-fit: contain; }
+.rs-face { width: 84px; height: 84px; object-fit: contain; margin: -18px 0 -8px -6px; }
