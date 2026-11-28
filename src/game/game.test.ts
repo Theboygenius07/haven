@@ -205,3 +205,14 @@ describe('shop', () => {
     expect(g.freePlotFor('house')).toBe('house2');
   });
 });
+
+describe('presenter shortcuts', () => {
+  it('skipping the tutorial brings VYBE', () => {
+    const g = new Game();
+    g.start();
+    g.skipTutorial();
+    expect(g.state.questIndex).toBe(6);
+    for (let i = 0; i < 40 && g.state.phase === 'build'; i++) g.tick(0.1);
+    expect(g.state.phase).toBe('offer');
+  });
+});

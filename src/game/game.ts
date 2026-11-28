@@ -512,9 +512,13 @@ export class Game {
     const s = this.state;
     if (s.phase !== 'build') return;
     s.coins += 200;
-    for (const plot of ['farm1', 'house1', 'market', 'tower1']) if (!s.buildings[plot]) this.build(plot);
     s.collected = Math.max(1, s.collected);
-    if (s.buildings.castle.level < 2) this.build('castle');
+    for (const q of BUILD_QUESTS) {
+      this.checkQuests();
+      if (q.id === 'castle') {
+        if (s.buildings.castle.level < 2) this.build('castle');
+      } else if (q.plot && !s.buildings[q.plot]) this.build(q.plot);
+    }
     this.checkQuests();
     this.changed();
   }
