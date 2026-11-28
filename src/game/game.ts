@@ -506,6 +506,30 @@ export class Game {
     return true;
   }
 
+  // ---------- presenter shortcuts (for demos) ----------
+  /** Finish the tutorial at once: build what the quests ask for. */
+  skipTutorial() {
+    const s = this.state;
+    if (s.phase !== 'build') return;
+    s.coins += 200;
+    for (const plot of ['farm1', 'house1', 'market', 'tower1']) if (!s.buildings[plot]) this.build(plot);
+    s.collected = Math.max(1, s.collected);
+    if (s.buildings.castle.level < 2) this.build('castle');
+    this.checkQuests();
+    this.changed();
+  }
+  /** Jump ahead a few game hours (answers restocks with yes). */
+  fastForward(hours: number) {
+    const s = this.state;
+    if (s.phase !== 'play') return;
+    const steps = Math.round((hours * TUNE.hourSeconds) / 0.1);
+    for (let i = 0; i < steps && !s.ending; i++) {
+      if (s.dep.pending) this.answerRestock(s.coins >= s.dep.pending.price);
+      this.tick(0.1 / s.speed);
+    }
+    this.changed();
+  }
+
   togglePause() {
     this.state.paused = !this.state.paused;
     this.changed();

@@ -103,3 +103,10 @@ Every health claim is in `src/game/content.ts` and `src/game/clinic.ts`, written
 
 - **Team:** _(add each member and what they did)_
 - **AI tools:** _(describe how AI coding tools were used)_
+
+## For demos
+
+- **Shift+T** finishes the tutorial at once.
+- **]** jumps ahead 6 game hours, saying yes to restocks.
+
+These let a presenter show each part of the story in a few minutes.

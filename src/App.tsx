@@ -124,6 +124,9 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSel(null);
+      // Presenter shortcuts: Shift+T skips the tutorial, ] jumps ahead 6 hours.
+      if (e.key === 'T' && e.shiftKey) game.skipTutorial();
+      if (e.key === ']') game.fastForward(6);
       if (e.key === ' ' && (s.phase === 'build' || s.phase === 'play')) {
         e.preventDefault();
         game.togglePause();
