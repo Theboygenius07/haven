@@ -20,6 +20,7 @@ import { confetti } from './ui/juice';
 import { Boosts, Shop } from './ui/Shop';
 import { CheckUp } from './ui/CheckUp';
 import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Battle';
+import { KingdomReport } from './ui/Report';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -39,6 +40,7 @@ export default function App() {
   const [exam, setExam] = useState<number | null>(null);
   const [shop, setShop] = useState(false);
   const [check, setCheck] = useState<number | null>(null);
+  const [report, setReport] = useState(false);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -115,7 +117,7 @@ export default function App() {
   // When a battle starts, look at the gate.
   const fighting = !!s.battle;
   useEffect(() => {
-    if (fighting && world) world.focus(0, gateZ(s.wall) + 3, 30);
+    if (fighting && world) world.focus(0, gateZ(s.wall) + 3, 24);
   }, [fighting, world]);
 
   // Close the panel when the phase changes; the camera visits VYBE's wagon during the offer.
@@ -171,6 +173,13 @@ export default function App() {
               <b>Shop</b>
             </button>
           )}
+          {s.phase === 'play' && s.dep.active && (
+            <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
+              <span aria-hidden>📊</span>
+              <b>Report</b>
+            </button>
+          )}
+          {report && <KingdomReport game={game} onClose={() => setReport(false)} />}
           {shop && (
             <Shop
               game={game}

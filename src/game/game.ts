@@ -105,6 +105,8 @@ export interface State {
   upgrades: { bows: number; spears: number; shields: number };
   signs: Record<SignId, number | null>;
   samples: Sample[];
+  /** What the clouds have done to Haven so far, from every angle. */
+  effects: Effects;
   steward: { key: string; text: string; n: number } | null;
   said: string[];
   ending: 'clear' | 'time' | null;
@@ -157,6 +159,7 @@ export function newState(mode: Mode = 'season'): State {
     upgrades: { bows: 0, spears: 0, shields: 0 },
     signs: { buzz: null, more: null, grumpy: null, paying: null, auto: null },
     samples: [],
+    effects: { coughs: 0, arguments: 0, badNights: 0, litter: 0, cleaned: 0 },
     steward: null,
     said: [],
     ending: null,
@@ -769,6 +772,7 @@ export class Game {
     if (!s.dep.active) return;
     const supplyOn = s.dep.closedAtH === null;
     const r = D.stepDependence(s.dep.s, hours, supplyOn, this.support());
+    this.stepEffects(hours, r.dosed);
     if (r.dosed) {
       this.fx.push({ type: 'dose' });
       if (this.sign('buzz')) this.say('buzz');
@@ -782,6 +786,28 @@ export class Game {
     }
     if (supplyOn && this.workRate() < 0.88 && !s.said.includes('slow')) this.say('slow');
     this.stepClinic(hours, supplyOn);
+  }
+
+  /** Count the effects as they happen: coughs, arguments, bad nights and litter. */
+  private stepEffects(hours: number, dosed: boolean) {
+    const s = this.state;
+    const e = s.effects;
+    const hooked = this.hookedCount();
+    const d = s.dep.s;
+    e.coughs += hooked * d.tol * hours * 0.35;
+    if (d.craving > 25) e.arguments += hooked * hours * 0.12;
+    if (isNight(s.hour) && d.craving > 20) e.badNights += hours / 9;
+    if (dosed) e.litter += hooked * 0.5;
+  }
+  /** Shop: everyone pitches in to clear the empty clouds off the streets. */
+  cleanUp(): boolean {
+    const s = this.state;
+    const cost = 20;
+    if (s.coins < cost || s.effects.litter - s.effects.cleaned < 1) return false;
+    s.coins -= cost;
+    s.effects.cleaned = s.effects.litter;
+    this.changed();
+    return true;
   }
 
   private stepClinic(hours: number, supplyOn: boolean) {
@@ -986,3 +1012,14 @@ function makeReport(b: BattleState): BattleReport {
 }
 
 export { ENEMIES, TROOPS };
+
+export interface Effects {
+  coughs: number;
+  arguments: number;
+  /** Nights spent restless because of cravings. */
+  badNights: number;
+  /** Empty clouds thrown away. */
+  litter: number;
+  /** How much of the litter has been cleaned up. */
+  cleaned: number;
+}

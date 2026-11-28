@@ -81,6 +81,8 @@ export class World {
   private territory!: THREE.Mesh;
   private palisade: THREE.Group | null = null;
   private wallLevel = 0;
+  /** Empty clouds thrown on the streets (instanced, shown up to the litter count). */
+  private litter!: THREE.InstancedMesh;
   private puffs = new Puffs();
   private arrows = new Arrows();
   private pickables: THREE.Object3D[] = [];
@@ -119,6 +121,7 @@ export class World {
     this.scene.add(this.hemi, this.sun, this.puffs.group, this.arrows.group, this.army.group);
 
     this.buildLand();
+    this.buildLitter();
     this.buildPads();
     this.buildWagon();
     this.bindInput();
@@ -261,6 +264,25 @@ export class World {
       o.rotation.y = r() * 6;
       this.scene.add(o);
     }
+  }
+
+  /** Small pink empty vapes dropped around town, revealed as litter grows. */
+  private buildLitter() {
+    const max = 160;
+    const geo = new THREE.CapsuleGeometry(0.035, 0.11, 3, 6).rotateZ(Math.PI / 2);
+    this.litter = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: PINK, roughness: 0.5 }), max);
+    const r = rng(99);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < max; i++) {
+      // Most of it near the well and the houses; some anywhere in town.
+      const a = r() * Math.PI * 2;
+      const rad = i % 3 ? 1.5 + r() * 4 : 2 + r() * 9;
+      m.makeRotationY(r() * Math.PI);
+      m.setPosition(Math.cos(a) * rad, 0.04, 0.4 + Math.sin(a) * rad);
+      this.litter.setMatrixAt(i, m);
+    }
+    this.litter.count = 0;
+    this.scene.add(this.litter);
   }
 
   /** The wooden palisade around the town, rebuilt when it moves out. */
@@ -587,6 +609,8 @@ export class World {
     this.syncWalkers(dt);
     this.syncDefence(dt);
     this.syncWagon(dt);
+    const e = this.game.state.effects;
+    this.litter.count = Math.min(160, Math.max(0, Math.round(e.litter - e.cleaned)));
     this.syncWall();
     this.drainFx();
     this.puffs.update(dt);

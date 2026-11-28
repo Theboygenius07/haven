@@ -155,6 +155,8 @@ interface Shot {
 }
 
 const barGeo = new THREE.PlaneGeometry(0.5, 0.07);
+/** Units are drawn a little larger than townsfolk so battles read clearly. */
+const UNIT_SCALE = 1.3;
 
 function hpBar(ours: boolean): { bar: THREE.Group; fill: THREE.Mesh } {
   const bar = new THREE.Group();
@@ -229,7 +231,7 @@ export class ArmyView {
         if (u.hp < v.lastHp) v.flash = 1;
         v.lastHp = u.hp;
         v.flash = Math.max(0, v.flash - dt * 4);
-        v.g.scale.setScalar(1 + v.flash * 0.12);
+        v.g.scale.setScalar(UNIT_SCALE * (1 + v.flash * 0.12));
         // Health bar faces the camera.
         const pct = Math.max(0, u.hp / u.maxHp);
         v.fill.scale.x = Math.max(0.001, pct);
@@ -238,7 +240,7 @@ export class ArmyView {
         v.bar.visible = u.state !== 'ko' && pct < 0.999;
         if (isOut(u)) {
           v.g.rotation.z = u.state === 'ko' ? Math.min(Math.PI / 2, u.t * 4) : 0;
-          v.g.scale.setScalar(Math.max(0.01, 1 - u.t * 1.2));
+          v.g.scale.setScalar(UNIT_SCALE * Math.max(0.01, 1 - u.t * 1.2));
           if (u.t > 0.9) v.g.visible = false;
         }
       }
@@ -275,7 +277,7 @@ export class ArmyView {
           const row = kind === 'archer' ? 2 : 1;
           const u = makeUnit(kind);
           u.position.set(((n % 7) - 3) * 0.7, 0, G - 1.4 * row - Math.floor(n / 7) * 0.8);
-          u.rotation.y = 0;
+          u.scale.setScalar(UNIT_SCALE);
           u.userData.kind = kind;
           this.idle.add(u);
         }

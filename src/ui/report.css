@@ -1,0 +1,21 @@
+/* The Kingdom report: effects of vaping from different angles. */
+.kr { width: min(820px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: var(--paper); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 12px; animation: pop 0.3s ease-out; }
+.kr-head { display: flex; align-items: center; gap: 10px; }
+.kr-head h2 { margin: 0; flex: 1; font-size: 28px; }
+.kr-lead { margin: 0; font-weight: 700; color: var(--ink-2); }
+.kr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.kr-card { background: #fff; border-radius: 18px; padding: 14px; display: grid; gap: 6px; align-content: start; box-shadow: 0 3px 0 var(--edge); }
+.kr-card-h { display: flex; align-items: center; gap: 8px; font-family: 'Lilita One', sans-serif; font-size: 20px; }
+.kr-card-h span { font-size: 28px; }
+.kr-big { font-family: 'Lilita One', sans-serif; font-size: 34px; line-height: 1; }
+.kr-big small { font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 800; color: var(--ink-2); margin-left: 4px; }
+.kr-card p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.kr-real { color: #1b4a85; background: #eaf3ff; border-radius: 10px; padding: 6px 10px; }
+.kr-meter { height: 10px; border-radius: 6px; background: var(--paper-2); overflow: hidden; }
+.kr-meter i { display: block; height: 100%; background: #e46a4f; }
+.kr-empty { margin: 0; font-weight: 700; color: var(--ink-2); }
+.report-btn { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px); border: 0; border-radius: 18px;
+  width: 72px; height: 72px; background: var(--paper); box-shadow: var(--shadow); display: grid; place-items: center; align-content: center; font-family: 'Lilita One', sans-serif; font-size: 15px; }
+.report-btn span { font-size: 28px; line-height: 1; }
+.report-btn b { font-weight: 400; }
+.report-btn:active { transform: scale(0.93); }

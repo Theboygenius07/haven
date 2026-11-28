@@ -304,3 +304,12 @@ export const REAL = {
   healer: 'In real life, a school nurse, GP, pharmacist or FRANK (0300 123 6600) can help.',
   peddlers: 'In real life, selling vapes to under-18s is illegal.',
 };
+
+/** The Kingdom report: what vaping does, seen from different angles. */
+export const ANGLES = {
+  body: { icon: '🫁', title: 'Body', real: 'Vaping can cause coughing, a dry mouth and throat, and headaches.', source: 'NHS' },
+  mind: { icon: '🧠', title: 'Mind', real: 'Without nicotine, people can feel restless, anxious or low, and find it hard to focus or sleep.', source: 'NHS' },
+  money: { icon: '💰', title: 'Money', real: 'Buying vapes adds up fast, and the more you need, the more you spend.', source: '' },
+  friends: { icon: '👫', title: 'Friends', real: 'Cravings can make people snappy with the people they care about.', source: 'NHS' },
+  town: { icon: '🌍', title: 'Town', real: 'Single-use vapes were banned in the UK from June 2025, partly because so many were being thrown away.', source: 'gov.uk' },
+};
