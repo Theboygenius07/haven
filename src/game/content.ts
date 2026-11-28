@@ -1,0 +1,133 @@
+// All the words in the game, in one place, so teachers and Beat Modules can
+// review or change them without touching the logic. Kept short on purpose:
+// minimal reading, and every line can be read aloud.
+
+export type SignId = 'buzz' | 'more' | 'grumpy' | 'paying' | 'auto';
+
+export const EMISSARY = {
+  name: 'Velvet, envoy of VYBE',
+  pitch: [
+    'Greetings, ruler! VYBE brings a gift.',
+    'A Cloud Well for your square. Bubblegum, Mango Ice, Blue Razz.',
+    'Every kingdom on the coast has one. And the first one is free!',
+  ],
+  thanks: 'Wise ruler! Your people will thank you.',
+  refused: "Pity. We'll set up a stall by your market anyway. Your young folk will find us.",
+};
+
+export interface Source {
+  id: string;
+  icon: string;
+  title: string;
+  says: string;
+  who: string;
+  /** Can you trust it? Shown after the scout comes back. */
+  trust: 'low' | 'high';
+}
+
+/** What the scouts can check before you decide. You only have 2 scouts. */
+export const SOURCES: Source[] = [
+  {
+    id: 'label',
+    icon: '🏷️',
+    title: "VYBE's label",
+    says: '"Just flavoured air. Totally safe."',
+    who: 'The seller. They make money if you say yes.',
+    trust: 'low',
+  },
+  {
+    id: 'alchemist',
+    icon: '⚗️',
+    title: 'The royal tester',
+    says: 'I tested it. It has nicotine in it. Nicotine is addictive: the more you have, the more you need.',
+    who: 'Someone with nothing to sell.',
+    trust: 'high',
+  },
+  {
+    id: 'coast',
+    icon: '🧭',
+    title: 'Scouts on the coast',
+    says: 'They said every kingdom has one. We looked. Most kingdoms don\'t.',
+    who: 'Your own people, who checked for themselves.',
+    trust: 'high',
+  },
+  {
+    id: 'prices',
+    icon: '📜',
+    title: 'The small print',
+    says: 'First clouds free. After that you pay, and the price goes up.',
+    who: "VYBE's own deal. True, but they hoped you wouldn't read it.",
+    trust: 'high',
+  },
+];
+
+/** Your steward comments as things change. They never notice the problem. */
+export const STEWARD: Record<string, string> = {
+  welcome: 'Welcome, ruler! Clearhaven is small, but it is ours. Tap the glowing plot to build a farm.',
+  ship: 'A ship with pink sails is coming in. Someone wants to meet you.',
+  buzz: 'The people love the clouds! Everyone is smiling.',
+  more: 'They are popping to the well a lot more now. Must be the new flavour.',
+  grumpy: 'Bit snappy tonight, aren\'t they? They\'re just tired.',
+  paying: 'VYBE wants paying now. Only a few coins. Where\'s the harm?',
+  auto: 'I set up a standing order with VYBE. Now you don\'t have to decide each morning!',
+  denial: 'We\'re not hooked, ruler. We could stop any time we wanted.',
+  skipped: 'No clouds today. The people are not happy about it.',
+  broke: 'The treasury is too low to pay VYBE. There will be no clouds today.',
+  closed: 'Done. VYBE is furious. Their peddlers will come up the road at night. And our people will feel it for a few days.',
+  withdrawal: 'It is hard for them right now. It should get easier each day.',
+  support: 'A Healer\'s House would help them. So would something else to do, like a Games Field.',
+  raid: 'Peddlers on the road from the docks! Watch the gate.',
+  through: 'One got through. A few people had a cloud, and the cravings started again.',
+  held: 'Not one peddler got through tonight!',
+  easier: 'They are getting their old selves back. Look at the square.',
+  clear: 'Clear skies over Clearhaven.',
+};
+
+export const SIGN_ORDER: SignId[] = ['buzz', 'more', 'grumpy', 'paying', 'auto'];
+
+/** The Chronicle: what happened in your kingdom, what happened to Josh, and what it's called. */
+export const SIGNS: Record<SignId, { icon: string; kingdom: string; josh: string; real: string; name: string }> = {
+  buzz: {
+    icon: '😄',
+    kingdom: 'Everyone loved the first clouds.',
+    josh: 'Josh liked the flavours and the feeling.',
+    name: 'The buzz',
+    real: 'Nicotine gives a quick good feeling. That is what makes it easy to start.',
+  },
+  more: {
+    icon: '🔁',
+    kingdom: 'They needed clouds more often, and each one did less.',
+    josh: 'Josh started using it more often, even on his own.',
+    name: 'Tolerance',
+    real: 'The body gets used to nicotine, so it takes more to feel the same.',
+  },
+  grumpy: {
+    icon: '😠',
+    kingdom: 'When the clouds ran out, people got snappy.',
+    josh: 'Josh gets irritated when he runs out.',
+    name: 'Cravings',
+    real: 'Feeling irritable or restless without it is the body wanting nicotine back.',
+  },
+  paying: {
+    icon: '🪙',
+    kingdom: 'The free clouds stopped. You started paying.',
+    josh: 'Now Josh buys his own.',
+    name: 'Free, then paid',
+    real: 'Free or cheap at first is a sales trick. The money comes later.',
+  },
+  auto: {
+    icon: '🔄',
+    kingdom: 'Restocking started happening without you deciding.',
+    josh: 'Josh reaches for it without really thinking.',
+    name: 'Losing control',
+    real: 'When the habit decides for you, that is dependence.',
+  },
+};
+
+export const HELP = {
+  title: 'If you want to stop, or you are worried about a friend',
+  lines: [
+    'Talk to an adult you trust, your school nurse or your GP.',
+    'Free NHS stop smoking services can help with vaping too.',
+  ],
+};

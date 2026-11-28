@@ -1,0 +1,121 @@
+// Static game data: what can be built, where, and the numbers that tune the game.
+// Everything a designer might want to tweak lives here, not in the logic.
+
+export type Kind =
+  | 'castle'
+  | 'farm'
+  | 'house'
+  | 'market'
+  | 'tower'
+  | 'barracks'
+  | 'healer'
+  | 'field'
+  | 'well'
+  | 'stall';
+
+export interface KindInfo {
+  name: string;
+  icon: string;
+  /** Cost to build (index 0) and to reach each next level. */
+  cost: number[];
+  /** Coins produced per second at level 1, before mood is applied. */
+  rate: number;
+  /** Most coins the building can hold before you collect. */
+  cap: number;
+  blurb: string;
+}
+
+export const KINDS: Record<Kind, KindInfo> = {
+  castle: { name: 'Castle', icon: '🏰', cost: [0, 60, 160], rate: 0, cap: 0, blurb: 'Your home. Level it up to grow the kingdom.' },
+  farm: { name: 'Farm', icon: '🌾', cost: [0, 40], rate: 1.2, cap: 30, blurb: 'Grows food to sell. Tap the coins to collect.' },
+  house: { name: 'House', icon: '🏠', cost: [15], rate: 0.25, cap: 15, blurb: 'Home for 3 more citizens. They pay a little rent.' },
+  market: { name: 'Market', icon: '🛒', cost: [30, 70], rate: 2, cap: 50, blurb: 'Your people trade here. The biggest earner.' },
+  tower: { name: 'Watchtower', icon: '🏹', cost: [40], rate: 0, cap: 0, blurb: 'Archers watch the road from the docks.' },
+  barracks: { name: 'Barracks', icon: '🛡️', cost: [35, 60], rate: 0, cap: 0, blurb: 'Spear guards hold the gate.' },
+  healer: { name: "Healer's House", icon: '💚', cost: [50], rate: 0, cap: 0, blurb: 'Support for anyone trying to stop. Cravings hit softer.' },
+  field: { name: 'Games Field', icon: '⚽', cost: [35], rate: 0, cap: 0, blurb: 'Something else to do. Busy people crave less.' },
+  well: { name: 'Cloud Well', icon: '☁️', cost: [0], rate: 0, cap: 0, blurb: "VYBE's gift." },
+  stall: { name: 'VYBE Stall', icon: '☁️', cost: [0], rate: 0, cap: 0, blurb: 'VYBE set up shop anyway.' },
+};
+
+export interface Plot {
+  id: string;
+  kind: Kind;
+  x: number;
+  z: number;
+  /** Facing, in radians. */
+  rot?: number;
+}
+
+/** Map units are metres. The island is a circle of radius ~15 centred on 0,0. */
+export const PLOTS: Plot[] = [
+  { id: 'castle', kind: 'castle', x: 0, z: -6.5 },
+  { id: 'farm1', kind: 'farm', x: -7.5, z: -1.5 },
+  { id: 'farm2', kind: 'farm', x: -8, z: 3 },
+  { id: 'house1', kind: 'house', x: -3.6, z: -2.6, rot: Math.PI / 2 },
+  { id: 'house2', kind: 'house', x: 3.6, z: -2.6, rot: -Math.PI / 2 },
+  { id: 'house3', kind: 'house', x: -3.8, z: 2.8, rot: Math.PI / 2 },
+  { id: 'house4', kind: 'house', x: 3.8, z: 2.8, rot: -Math.PI / 2 },
+  { id: 'market', kind: 'market', x: 7.5, z: 0 },
+  { id: 'tower1', kind: 'tower', x: -2.4, z: 9.6 },
+  { id: 'tower2', kind: 'tower', x: 2.4, z: 9.6 },
+  { id: 'barracks', kind: 'barracks', x: -5.5, z: 7.2 },
+  { id: 'healer', kind: 'healer', x: -5, z: -8 },
+  { id: 'field', kind: 'field', x: 6.2, z: -7.5 },
+  { id: 'square', kind: 'well', x: 0, z: 0.4 },
+  { id: 'stall', kind: 'stall', x: 6.6, z: 3.2 },
+];
+
+export const plotById = (id: string): Plot => {
+  const p = PLOTS.find((q) => q.id === id);
+  if (!p) throw new Error(`Unknown plot ${id}`);
+  return p;
+};
+
+/** The road peddlers walk at night: from the docks, through the gate, to the square. */
+export const ROAD: [number, number][] = [
+  [0, 15.5],
+  [0, 11.5],
+  [0, 7.6],
+  [0, 3.4],
+  [0, 1.6],
+];
+export const GATE_Z = 7.6;
+
+export const TUNE = {
+  startCoins: 20,
+  startCitizens: 3,
+  citizensPerHouse: 3,
+  /** Real seconds per game hour once the clock is running. */
+  hourSeconds: 1.25,
+  /** The clock starts at this hour on day 1. */
+  startHour: 9,
+  /** Restock requests arrive at this hour each day. */
+  restockHour: 8,
+  /** Game ends at the start of this day if nothing else ends it. */
+  lastDay: 10,
+  nightStart: 20,
+  nightEnd: 5,
+
+  // Dependence (see dependence.ts for how these are used)
+  dosesPerRestock: 4,
+  freeDays: 2,
+  standingOrderAfter: 3,
+  toleranceGainPerDose: 0.04,
+  toleranceLossPerHour: 0.009,
+  declineShare: 1 / 3,
+
+  // Combat
+  peddlerHp: 4,
+  peddlerSpeed: 1.15,
+  towerRange: [4.6, 5.8],
+  towerDamage: [1, 2],
+  towerCooldown: 1.0,
+  spearDamage: [1, 2],
+  spearCooldown: 0.8,
+  spearGuards: [0, 2, 3],
+  gateHold: 0.25,
+  raidBase: 3,
+  raidSpawnGap: 2.4,
+  upgradeCost: { bows: 45, spears: 35 },
+};

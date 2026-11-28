@@ -1,0 +1,508 @@
+// The game: one object that holds the state and the rules for changing it.
+// No rendering here. The 3D scene and the React UI read `state` and call actions.
+
+import { KINDS, Kind, PLOTS, TUNE, plotById } from './config';
+import { SIGN_ORDER, STEWARD, SignId } from './content';
+import * as D from './dependence';
+import { RaidEvent, RaidState, newRaid, raidOver, stepRaid } from './raid';
+import { BUILD_QUESTS, Quest, playGoals } from './quests';
+
+export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
+
+export interface Building {
+  plot: string;
+  kind: Kind;
+  level: number;
+  stored: number;
+}
+
+export interface Citizen {
+  id: number;
+  home: string;
+  young: boolean;
+  hooked: boolean;
+}
+
+export interface Sample {
+  h: number;
+  mood: number;
+  normal: number;
+}
+
+export type FxEvent =
+  | RaidEvent
+  | { type: 'dose' }
+  | { type: 'coins'; plot: string; amount: number }
+  | { type: 'built'; plot: string }
+  | { type: 'quest'; text: string };
+
+export interface State {
+  phase: Phase;
+  coins: number;
+  collected: number;
+  /** Game hours since midnight on day 1. */
+  hour: number;
+  paused: boolean;
+  speed: 1 | 2;
+  buildings: Record<string, Building>;
+  citizens: Citizen[];
+  questIndex: number;
+  shipAt: number | null;
+  offer: { checked: string[]; decision: 'accept' | 'decline' | null };
+  dep: {
+    active: boolean;
+    source: 'well' | 'stall' | null;
+    startedH: number;
+    s: D.DepState;
+    closedAtH: number | null;
+    standingOrder: boolean;
+    restocks: number;
+    skipped: number;
+    paid: number;
+    /** A restock waiting for your answer, with its price. */
+    pending: { price: number } | null;
+  };
+  raid: RaidState | null;
+  nights: number;
+  stopped: number;
+  through: number;
+  upgrades: { bows: number; spears: number };
+  signs: Record<SignId, number | null>;
+  samples: Sample[];
+  steward: { key: string; text: string; n: number } | null;
+  said: string[];
+  ending: 'clear' | 'time' | null;
+}
+
+export function newState(): State {
+  const citizens: Citizen[] = [];
+  for (let i = 0; i < TUNE.startCitizens; i++) citizens.push({ id: i, home: 'castle', young: i % 3 === 1, hooked: false });
+  return {
+    phase: 'title',
+    coins: TUNE.startCoins,
+    collected: 0,
+    hour: TUNE.startHour,
+    paused: false,
+    speed: 1,
+    buildings: { castle: { plot: 'castle', kind: 'castle', level: 1, stored: 0 } },
+    citizens,
+    questIndex: 0,
+    shipAt: null,
+    offer: { checked: [], decision: null },
+    dep: {
+      active: false,
+      source: null,
+      startedH: 0,
+      s: { tol: 0, craving: 0, buzz: 0, supply: 0, untilDose: 0 },
+      closedAtH: null,
+      standingOrder: false,
+      restocks: 0,
+      skipped: 0,
+      paid: 0,
+      pending: null,
+    },
+    raid: null,
+    nights: 0,
+    stopped: 0,
+    through: 0,
+    upgrades: { bows: 0, spears: 0 },
+    signs: { buzz: null, more: null, grumpy: null, paying: null, auto: null },
+    samples: [],
+    steward: null,
+    said: [],
+    ending: null,
+  };
+}
+
+export const day = (h: number) => Math.floor(h / 24) + 1;
+export const clock = (h: number) => h % 24;
+export const isNight = (h: number) => clock(h) >= TUNE.nightStart || clock(h) < TUNE.nightEnd;
+
+export class Game {
+  state: State = newState();
+  /** One-shot events for the 3D scene (arrows, coin pops). Drained each frame. */
+  fx: FxEvent[] = [];
+  private listeners = new Set<() => void>();
+  private version = 0;
+  private lastSampleH = -1;
+
+  // ---------- subscription (React reads through useSyncExternalStore) ----------
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  getVersion = () => this.version;
+  private changed() {
+    this.version++;
+    this.listeners.forEach((fn) => fn());
+  }
+
+  // ---------- derived values ----------
+  /** Average mood of the kingdom, 0 to 100. */
+  mood(): number {
+    const s = this.state;
+    if (!s.citizens.length) return 70;
+    const hookedMood = this.hookedMood();
+    const sum = s.citizens.reduce((n, c) => n + (c.hooked ? hookedMood : 70), 0);
+    return sum / s.citizens.length;
+  }
+  hookedMood(): number {
+    const d = this.state.dep.s;
+    return D.hookedMood(d.tol, d.buzz, d.craving);
+  }
+  hookedCount(): number {
+    return this.state.citizens.filter((c) => c.hooked).length;
+  }
+  support(): number {
+    const b = this.state.buildings;
+    return D.supportLevel(!!b.healer, !!b.field);
+  }
+  quests(): Quest[] {
+    const s = this.state;
+    if (s.phase === 'build') return BUILD_QUESTS;
+    if (s.phase === 'play') return playGoals(s);
+    return [];
+  }
+  currentQuest(): Quest | null {
+    const s = this.state;
+    if (s.phase === 'build') return BUILD_QUESTS[s.questIndex] ?? null;
+    if (s.phase === 'play') return playGoals(s).find((q) => !q.done(s)) ?? null;
+    return null;
+  }
+  costOf(plot: string): number | null {
+    const b = this.state.buildings[plot];
+    const kind = plotById(plot).kind;
+    const costs = KINDS[kind].cost;
+    const idx = b ? b.level : 0;
+    return idx < costs.length ? costs[idx] : null;
+  }
+  /** Can this plot be built on (or upgraded) right now? */
+  available(plot: string): boolean {
+    const s = this.state;
+    const p = plotById(plot);
+    if (p.kind === 'well' || p.kind === 'stall') return false;
+    if (s.phase === 'build') {
+      // During the tutorial, only what the quests have unlocked so far.
+      const unlocked = BUILD_QUESTS.slice(0, s.questIndex + 1).map((q) => q.plot);
+      return unlocked.includes(plot) || !!s.buildings[plot];
+    }
+    if (p.kind === 'healer' || p.kind === 'field') return s.phase === 'play';
+    return s.phase === 'play';
+  }
+
+  // ---------- actions ----------
+  start() {
+    this.state = newState();
+    this.state.phase = 'build';
+    this.lastSampleH = -1;
+    this.say('welcome');
+    this.changed();
+  }
+
+  build(plot: string): boolean {
+    const s = this.state;
+    const cost = this.costOf(plot);
+    if (cost === null || s.coins < cost || !this.available(plot)) return false;
+    const p = plotById(plot);
+    s.coins -= cost;
+    const b = s.buildings[plot];
+    if (b) b.level += 1;
+    else {
+      s.buildings[plot] = { plot, kind: p.kind, level: 1, stored: 0 };
+      if (p.kind === 'house') this.addCitizens(plot);
+      if (p.kind === 'healer' || p.kind === 'field') this.say('easier', true);
+    }
+    this.fx.push({ type: 'built', plot });
+    this.checkQuests();
+    this.changed();
+    return true;
+  }
+
+  collect(plot: string) {
+    const b = this.state.buildings[plot];
+    if (!b || b.stored < 1) return;
+    const amount = Math.floor(b.stored);
+    b.stored -= amount;
+    this.state.coins += amount;
+    this.state.collected += amount;
+    this.fx.push({ type: 'coins', plot, amount });
+    this.checkQuests();
+    this.changed();
+  }
+
+  /** Send a scout to check a source. You have 2. */
+  check(sourceId: string) {
+    const o = this.state.offer;
+    if (o.checked.length >= 2 || o.checked.includes(sourceId)) return;
+    o.checked.push(sourceId);
+    this.changed();
+  }
+
+  decide(choice: 'accept' | 'decline') {
+    const s = this.state;
+    s.offer.decision = choice;
+    s.dep.active = true;
+    s.dep.startedH = s.hour;
+    s.dep.source = choice === 'accept' ? 'well' : 'stall';
+    const plot = choice === 'accept' ? 'square' : 'stall';
+    s.buildings[plot] = { plot, kind: choice === 'accept' ? 'well' : 'stall', level: 1, stored: 0 };
+    for (const c of s.citizens) c.hooked = choice === 'accept' || c.young;
+    // The gift comes with a first supply.
+    s.dep.s = { tol: 0, craving: 0, buzz: 0, supply: TUNE.dosesPerRestock, untilDose: 0.6 };
+    s.phase = 'play';
+    this.changed();
+  }
+
+  answerRestock(yes: boolean) {
+    const s = this.state;
+    const p = s.dep.pending;
+    if (!p) return;
+    if (yes) {
+      if (s.coins < p.price) return;
+      this.payRestock(p.price);
+      if (s.dep.restocks >= TUNE.standingOrderAfter && !s.dep.standingOrder) {
+        s.dep.standingOrder = true;
+        this.sign('auto');
+        this.say('auto');
+      }
+    } else {
+      s.dep.skipped++;
+      this.say('skipped', true);
+    }
+    s.dep.pending = null;
+    this.changed();
+  }
+
+  cancelStandingOrder() {
+    this.state.dep.standingOrder = false;
+    this.changed();
+  }
+
+  /** Close the well (or shut the stall) for good. */
+  closeSupply() {
+    const s = this.state;
+    if (!s.dep.active || s.dep.closedAtH !== null) return;
+    s.dep.closedAtH = s.hour;
+    s.dep.standingOrder = false;
+    s.dep.pending = null;
+    s.dep.s.supply = 0;
+    const plot = s.dep.source === 'well' ? 'square' : 'stall';
+    delete s.buildings[plot];
+    this.say('closed', true);
+    this.changed();
+  }
+
+  buyUpgrade(kind: 'bows' | 'spears') {
+    const s = this.state;
+    const cost = TUNE.upgradeCost[kind];
+    if (s.upgrades[kind] >= 1 || s.coins < cost) return;
+    s.coins -= cost;
+    s.upgrades[kind] = 1;
+    this.changed();
+  }
+
+  togglePause() {
+    this.state.paused = !this.state.paused;
+    this.changed();
+  }
+  toggleSpeed() {
+    this.state.speed = this.state.speed === 1 ? 2 : 1;
+    this.changed();
+  }
+  finish() {
+    this.state.phase = 'end';
+    this.changed();
+  }
+
+  // ---------- the clock ----------
+  /** Advance by `dt` real seconds. */
+  tick(dtReal: number) {
+    const s = this.state;
+    if (s.paused || s.phase === 'title' || s.phase === 'offer' || s.phase === 'end') return;
+    if (s.dep.pending) return; // waiting for the ruler to answer
+    const dt = Math.min(0.1, dtReal) * s.speed;
+
+    this.produce(dt);
+
+    if (s.phase === 'build') {
+      if (s.shipAt !== null) {
+        s.shipAt -= dt;
+        if (s.shipAt <= 0) {
+          s.shipAt = null;
+          s.phase = 'offer';
+        }
+      }
+      this.changed();
+      return;
+    }
+
+    // phase === 'play': the clock runs
+    const before = s.hour;
+    const hours = dt / TUNE.hourSeconds;
+    s.hour += hours;
+    this.crossed(before, s.hour);
+    this.stepDep(hours);
+    this.stepRaid(dt);
+    this.sample();
+    this.checkEnd();
+    this.changed();
+  }
+
+  private produce(dt: number) {
+    const s = this.state;
+    const prod = D.productivity(this.mood());
+    for (const b of Object.values(s.buildings)) {
+      const k = KINDS[b.kind];
+      if (!k.rate) continue;
+      b.stored = Math.min(k.cap * b.level, b.stored + k.rate * b.level * prod * dt);
+    }
+  }
+
+  /** Things that happen at set times of day. */
+  private crossed(from: number, to: number) {
+    const s = this.state;
+    const passed = (hourOfDay: number) => {
+      const target = Math.floor(from / 24) * 24 + hourOfDay;
+      return (from < target && to >= target) || (from < target + 24 && to >= target + 24);
+    };
+    if (passed(TUNE.restockHour) && s.dep.active && s.dep.closedAtH === null) this.morningRestock();
+    if (passed(TUNE.nightStart) && s.dep.closedAtH !== null && !s.raid) {
+      s.raid = newRaid(s.nights);
+      s.nights++;
+      this.say('raid', true);
+    }
+    if (passed(12) && s.signs.auto !== null && !s.said.includes('denial') && day(s.hour) > day(s.signs.auto)) this.say('denial');
+    if (passed(12) && s.dep.closedAtH !== null) {
+      if (!this.state.buildings.healer || !this.state.buildings.field) this.say('support');
+      else this.say('withdrawal');
+    }
+  }
+
+  private morningRestock() {
+    const s = this.state;
+    const daysHooked = Math.floor((s.hour - s.dep.startedH) / 24);
+    const price = D.pricePerCitizen(daysHooked, s.dep.s.tol) * this.hookedCount();
+    if (s.dep.standingOrder) {
+      if (s.coins >= price) this.payRestock(price);
+      else this.say('broke', true);
+      return;
+    }
+    s.dep.pending = { price };
+  }
+
+  private payRestock(price: number) {
+    const s = this.state;
+    s.coins -= price;
+    s.dep.paid += price;
+    s.dep.restocks++;
+    s.dep.s.supply += TUNE.dosesPerRestock;
+    if (price > 0) {
+      this.sign('paying');
+      this.say('paying');
+    }
+  }
+
+  private stepDep(hours: number) {
+    const s = this.state;
+    if (!s.dep.active) return;
+    const supplyOn = s.dep.closedAtH === null;
+    const r = D.stepDependence(s.dep.s, hours, supplyOn, this.support());
+    if (r.dosed) {
+      this.fx.push({ type: 'dose' });
+      if (this.sign('buzz')) this.say('buzz');
+      if (s.dep.s.tol >= 0.3 && this.sign('more')) this.say('more');
+    }
+    if (s.dep.s.craving > 25 && supplyOn && this.sign('grumpy')) this.say('grumpy');
+  }
+
+  private stepRaid(dt: number) {
+    const s = this.state;
+    if (!s.raid) return;
+    const towers = PLOTS.filter((p) => p.kind === 'tower' && s.buildings[p.id]).map((p) => ({ x: p.x, z: p.z }));
+    const barracks = s.buildings.barracks;
+    const ev = stepRaid(
+      s.raid,
+      { towers, bows: s.upgrades.bows, spears: s.upgrades.spears, guards: TUNE.spearGuards[barracks ? barracks.level : 0] },
+      dt,
+    );
+    for (const e of ev) {
+      this.fx.push(e);
+      if (e.type === 'stopped') s.stopped++;
+      if (e.type === 'through') {
+        s.through++;
+        D.relapse(s.dep.s);
+        this.say('through', true);
+      }
+    }
+    if (raidOver(s.raid)) {
+      const anyThrough = s.raid.peddlers.some((p) => p.state === 'through');
+      s.raid = null;
+      if (!anyThrough) this.say('held', true);
+    }
+  }
+
+  private sample() {
+    const s = this.state;
+    const h = Math.floor(s.hour);
+    if (h === this.lastSampleH) return;
+    this.lastSampleH = h;
+    const hooked = s.dep.active && this.hookedCount() > 0;
+    s.samples.push({
+      h,
+      mood: hooked ? this.hookedMood() : this.mood(),
+      normal: hooked ? D.normalMood(s.dep.s.tol) : 70,
+    });
+  }
+
+  private checkEnd() {
+    const s = this.state;
+    if (s.ending) return;
+    if (s.dep.closedAtH !== null && s.nights > 0 && !s.raid && D.isRecovered(s.dep.s)) {
+      s.ending = 'clear';
+      this.say('clear', true);
+    } else if (day(s.hour) >= TUNE.lastDay) {
+      s.ending = 'time';
+    }
+  }
+
+  private checkQuests() {
+    const s = this.state;
+    if (s.phase !== 'build') return;
+    while (s.questIndex < BUILD_QUESTS.length && BUILD_QUESTS[s.questIndex].done(s)) {
+      const q = BUILD_QUESTS[s.questIndex];
+      s.coins += q.reward;
+      this.fx.push({ type: 'quest', text: q.text });
+      s.questIndex++;
+    }
+    if (s.questIndex >= BUILD_QUESTS.length && s.shipAt === null) {
+      s.shipAt = 2.5;
+      this.say('ship', true);
+    }
+  }
+
+  private addCitizens(home: string) {
+    const s = this.state;
+    for (let i = 0; i < TUNE.citizensPerHouse; i++) {
+      const id = s.citizens.length;
+      const young = id % 3 === 1;
+      const hooked = s.dep.active && s.dep.closedAtH === null && (s.dep.source === 'well' || young);
+      s.citizens.push({ id, home, young, hooked });
+    }
+  }
+
+  /** Record the first time a sign appears. Returns true if it is new. */
+  private sign(id: SignId): boolean {
+    if (this.state.signs[id] !== null) return false;
+    this.state.signs[id] = this.state.hour;
+    return true;
+  }
+
+  private say(key: string, repeat = false) {
+    const s = this.state;
+    if (!repeat && s.said.includes(key)) return;
+    if (!s.said.includes(key)) s.said.push(key);
+    s.steward = { key, text: STEWARD[key], n: (s.steward?.n ?? 0) + 1 };
+  }
+}
+
+export { SIGN_ORDER };

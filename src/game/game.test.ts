@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { TUNE } from './config';
+import * as D from './dependence';
+import { Game, day } from './game';
+import { GATE_S, ROAD_LENGTH, newRaid, raidOver, roadPoint, stepRaid } from './raid';
+
+/** Run the game for `seconds` of real time, answering restocks with `yes`. */
+function run(g: Game, seconds: number, yes: (g: Game) => boolean) {
+  for (let t = 0; t < seconds; t += 0.1) {
+    if (g.state.dep.pending) g.answerRestock(yes(g));
+    g.tick(0.1);
+  }
+}
+
+function playTutorial(g: Game) {
+  g.start();
+  g.state.coins = 1000;
+  for (const plot of ['farm1', 'house1', 'market', 'tower1']) {
+    g.build(plot);
+    if (plot === 'farm1') {
+      for (let i = 0; i < 15; i++) g.tick(0.1);
+      g.collect('farm1');
+    }
+  }
+  g.build('castle');
+  for (let i = 0; i < 40 && g.state.phase === 'build'; i++) g.tick(0.1);
+}
+
+describe('dependence model', () => {
+  it('each dose does less as tolerance rises', () => {
+    expect(D.buzzStrength(0)).toBeGreaterThan(D.buzzStrength(0.5));
+    expect(D.doseInterval(0)).toBeGreaterThan(D.doseInterval(0.5));
+    expect(D.normalMood(0)).toBeGreaterThan(D.normalMood(0.5));
+  });
+
+  it('cravings build without a dose and support lowers their ceiling', () => {
+    const d: D.DepState = { tol: 0.5, craving: 0, buzz: 0, supply: 0, untilDose: 0 };
+    D.stepDependence(d, 3, true, 0);
+    const unsupported = d.craving;
+    expect(unsupported).toBeGreaterThan(20);
+    const e: D.DepState = { tol: 0.5, craving: 0, buzz: 0, supply: 0, untilDose: 0 };
+    for (let i = 0; i < 10; i++) D.stepDependence(e, 1, false, D.supportLevel(true, true));
+    expect(e.craving).toBeLessThan(D.cravingCap(0.5, 0));
+  });
+
+  it('recovery: with the supply closed, tolerance falls to zero', () => {
+    const d: D.DepState = { tol: 0.6, craving: 40, buzz: 0, supply: 0, untilDose: 0 };
+    for (let h = 0; h < 24 * 4; h++) D.stepDependence(d, 1, false, 0);
+    expect(D.isRecovered(d)).toBe(true);
+  });
+
+  it('the first days are free, then the price rises', () => {
+    expect(D.pricePerCitizen(0, 0.2)).toBe(0);
+    expect(D.pricePerCitizen(TUNE.freeDays, 0.2)).toBeGreaterThan(0);
+    expect(D.pricePerCitizen(5, 0.9)).toBeGreaterThan(D.pricePerCitizen(5, 0.2));
+  });
+});
+
+describe('raids', () => {
+  it('the road runs from the docks to the square and the gate is on it', () => {
+    expect(ROAD_LENGTH).toBeGreaterThan(10);
+    expect(GATE_S).toBeGreaterThan(0);
+    expect(GATE_S).toBeLessThan(ROAD_LENGTH);
+    expect(roadPoint(0)[1]).toBeGreaterThan(roadPoint(ROAD_LENGTH)[1]);
+  });
+
+  it('with no defences, every peddler gets through', () => {
+    const r = newRaid(0);
+    for (let i = 0; i < 400 && !raidOver(r); i++) stepRaid(r, { towers: [], bows: 0, spears: 0, guards: 0 }, 0.1);
+    expect(r.peddlers.every((p) => p.state === 'through')).toBe(true);
+  });
+
+  it('two upgraded towers and guards stop the first raid', () => {
+    const r = newRaid(0);
+    const def = { towers: [{ x: -2.4, z: 9.6 }, { x: 2.4, z: 9.6 }], bows: 1, spears: 1, guards: 3 };
+    for (let i = 0; i < 600 && !raidOver(r); i++) stepRaid(r, def, 0.1);
+    expect(r.peddlers.filter((p) => p.state === 'through').length).toBe(0);
+  });
+});
+
+describe('the whole game', () => {
+  it('the tutorial ends with VYBE arriving', () => {
+    const g = new Game();
+    playTutorial(g);
+    expect(g.state.phase).toBe('offer');
+  });
+
+  it('you only get 2 scouts', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.check('label');
+    g.check('alchemist');
+    g.check('coast');
+    expect(g.state.offer.checked).toEqual(['label', 'alchemist']);
+  });
+
+  it('accepting and always restocking shows every sign of dependence, in order', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('accept');
+    g.state.coins = 10000;
+    run(g, TUNE.hourSeconds * 24 * 5, () => true);
+    const s = g.state.signs;
+    expect(s.buzz).not.toBeNull();
+    expect(s.more).not.toBeNull();
+    expect(s.paying).not.toBeNull();
+    expect(s.auto).not.toBeNull();
+    expect(s.buzz!).toBeLessThan(s.more!);
+    expect(g.state.dep.standingOrder).toBe(true);
+  });
+
+  it('declining hooks fewer people than accepting', () => {
+    const a = new Game();
+    playTutorial(a);
+    a.decide('accept');
+    const b = new Game();
+    playTutorial(b);
+    b.decide('decline');
+    expect(b.hookedCount()).toBeLessThan(a.hookedCount());
+    expect(b.hookedCount()).toBeGreaterThan(0);
+  });
+
+  it('closing the supply brings raids, and a defended kingdom recovers', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('accept');
+    g.state.coins = 10000;
+    run(g, TUNE.hourSeconds * 24 * 3, () => true);
+    g.build('tower2');
+    g.build('barracks');
+    g.build('barracks');
+    g.buyUpgrade('bows');
+    g.buyUpgrade('spears');
+    g.build('healer');
+    g.build('field');
+    g.closeSupply();
+    run(g, TUNE.hourSeconds * 24 * 5, () => true);
+    expect(g.state.nights).toBeGreaterThan(0);
+    expect(g.state.ending).toBe('clear');
+    expect(day(g.state.hour)).toBeLessThan(TUNE.lastDay);
+  });
+});
