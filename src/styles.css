@@ -343,7 +343,7 @@ p { margin: 0; }
   position: absolute; z-index: 10; right: var(--side-r); bottom: var(--bottom); width: min(var(--sheet-w), calc(100vw - 2 * var(--s3)));
   max-height: calc(100% - var(--under-bar) - var(--bottom)); overflow: auto; display: grid; gap: var(--s3); padding: var(--s4); animation: pop 0.25s ease-out;
 }
-.sheet-icon { width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
+.sheet-icon { width: 64px; height: 56px; flex: none; display: grid; place-items: center; }
 .sheet-sub { font-size: var(--t-sm); font-weight: 800; color: var(--ink-2); }
 .sheet > .btn { width: 100%; }
 .upgrade, .wall-up { display: flex; gap: var(--s3); align-items: center; justify-content: space-between; }
@@ -405,6 +405,17 @@ p { margin: 0; }
 .troop p { font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); line-height: 1.35; }
 .troop p.skill { flex: 1; color: var(--green-ink); }
 .troop .btn, .troop .sold { width: 100%; margin-top: var(--s1); }
+/* In the narrow building sheet each troop is a row: picture, words, button. */
+.sheet .troops { grid-template-columns: 1fr; }
+.sheet .troop {
+  display: grid; grid-template-columns: 40px 1fr auto; grid-template-areas: 'icon name btn' 'icon beats btn' 'icon skill btn';
+  align-items: center; justify-items: start; column-gap: var(--s3); row-gap: 2px; text-align: left;
+}
+.sheet .troop-icon { grid-area: icon; font-size: 32px; }
+.sheet .troop b { grid-area: name; }
+.sheet .troop p { grid-area: beats; }
+.sheet .troop p.skill { grid-area: skill; }
+.sheet .troop .btn, .sheet .troop .sold { grid-area: btn; width: auto; max-width: 112px; margin: 0; }
 .upgrades { display: grid; gap: var(--s2); }
 .sold { display: block; padding: var(--s2) 0; font-weight: 800; font-size: var(--t-sm); color: var(--ink-2); text-align: center; line-height: 1.3; }
 
