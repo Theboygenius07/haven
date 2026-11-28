@@ -105,11 +105,21 @@ export function Chronicle({ game }: { game: Game }) {
             <h2>Before you decided</h2>
             {checked.length ? (
               <ul className="checked">
-                {checked.map((x) => (
-                  <li key={x.id}>
-                    {x.icon} {x.title}: <span className={`trust ${x.trust}`}>{x.trust === 'high' ? 'trustworthy' : 'wanted your money'}</span>
-                  </li>
-                ))}
+                {checked.map((x) => {
+                  const j = s.offer.judged[x.id];
+                  const g = s.offer.guessed[x.id];
+                  return (
+                    <li key={x.id}>
+                      {x.icon} {x.title}: <span className={`trust ${x.trust}`}>{x.trust === 'high' ? 'trustworthy' : 'wanted your money'}</span>
+                      {j !== undefined && <span className="small"> · you judged it {j ? 'right ✓' : 'wrong ✗'}</span>}
+                      {x.guess && g !== undefined && (
+                        <div className="small">
+                          You guessed "{x.guess.options[g]}". Really: "{x.guess.options[x.guess.answer]}".
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p>You didn't send any scouts.</p>

@@ -59,7 +59,14 @@ export interface State {
   citizens: Citizen[];
   questIndex: number;
   shipAt: number | null;
-  offer: { checked: string[]; decision: 'accept' | 'decline' | null };
+  offer: {
+    checked: string[];
+    decision: 'accept' | 'decline' | null;
+    /** Did the player judge each source's trust correctly? */
+    judged: Record<string, boolean>;
+    /** Their guess before seeing a source, as an option index. */
+    guessed: Record<string, number>;
+  };
   dep: {
     active: boolean;
     source: 'well' | 'stall' | null;
@@ -105,7 +112,7 @@ export function newState(mode: Mode = 'season'): State {
     citizens,
     questIndex: 0,
     shipAt: null,
-    offer: { checked: [], decision: null },
+    offer: { checked: [], decision: null, judged: {}, guessed: {} },
     dep: {
       active: false,
       source: null,
@@ -288,6 +295,18 @@ export class Game {
     const o = this.state.offer;
     if (o.checked.length >= 2 || o.checked.includes(sourceId)) return;
     o.checked.push(sourceId);
+    this.changed();
+  }
+
+  /** The player says whether they trust a source. Returns whether they were right. */
+  judge(sourceId: string, trust: boolean, actual: 'low' | 'high'): boolean {
+    const right = trust === (actual === 'high');
+    if (!(sourceId in this.state.offer.judged)) this.state.offer.judged[sourceId] = right;
+    this.changed();
+    return right;
+  }
+  guess(sourceId: string, option: number) {
+    if (!(sourceId in this.state.offer.guessed)) this.state.offer.guessed[sourceId] = option;
     this.changed();
   }
 

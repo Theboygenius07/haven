@@ -343,3 +343,10 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
   .exam-body { grid-template-columns: 1fr; }
   .body-wrap { min-height: 320px; }
 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { border: 0; border-radius: 999px; background: var(--paper-2); box-shadow: 0 2px 0 var(--edge); padding: 8px 14px; font-weight: 800; font-size: 15px; min-height: 40px; }
+.trust-ask { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.trust-ask .chip-btn { font-size: 20px; padding: 6px 14px; }
+.mini-fb { margin: 0; font-size: 14px; font-weight: 700; border-radius: 10px; padding: 6px 10px; }
+.mini-fb.ok { background: #e3f6e6; color: #1f5a2c; }
+.mini-fb.no { background: #fff3c4; color: #6b4b00; }

@@ -10,8 +10,10 @@ export interface Source {
   title: string;
   says: string;
   who: string;
-  /** Can you trust it? Shown after the scout comes back. */
+  /** Can you trust it? The player judges first, then sees this. */
   trust: 'low' | 'high';
+  /** Guess before you see it (used to challenge what feels "normal"). */
+  guess?: { q: string; options: string[]; answer: number; after: string };
 }
 
 export interface SeasonContent {
@@ -42,7 +44,10 @@ export const SEASONS: SeasonContent[] = [
     sources: [
       { id: 'label', icon: '🏷️', title: "VYBE's label", says: '"Just flavoured air. Totally safe."', who: 'The seller. They make money if you say yes.', trust: 'low' },
       { id: 'alchemist', icon: '⚗️', title: 'The royal tester', says: 'I tested it. It has nicotine in it. Nicotine is addictive: the more you have, the more you need.', who: 'Someone with nothing to sell.', trust: 'high' },
-      { id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'They said every kingdom has one. We looked. 8 in 10 kingdoms have never had one.', who: 'Your own people, who checked for themselves.', trust: 'high' },
+      {
+        id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'They said every kingdom has one. We looked. 8 in 10 kingdoms have never had one.', who: 'Your own people, who checked for themselves.', trust: 'high',
+        guess: { q: 'Guess first: how many kingdoms have a Cloud Well?', options: ['Nearly all', 'About half', 'Only 2 in 10'], answer: 2, after: 'Most people guess higher than it really is. VYBE counts on that.' },
+      },
       { id: 'prices', icon: '📜', title: 'The small print', says: 'First clouds free. After that you pay, and the price goes up.', who: "VYBE's own deal. True, but they hoped you wouldn't read it.", trust: 'high' },
     ],
   },
@@ -74,7 +79,10 @@ export const SEASONS: SeasonContent[] = [
     sources: [
       { id: 'label', icon: '🎵', title: "Lyra's song", says: '"Every cool kid in every land, a pink cloud in every hand!"', who: 'VYBE pays Lyra to sing it.', trust: 'low' },
       { id: 'alchemist', icon: '✉️', title: 'A letter from Sir Gale', says: 'VYBE paid me to hold one for a painting. I don\'t even use it.', who: 'The champion himself.', trust: 'high' },
-      { id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'Most people in every kingdom we visited have never touched one.', who: 'Your own people, who counted.', trust: 'high' },
+      {
+        id: 'coast', icon: '🧭', title: 'Scouts on the road', says: 'Most people in every kingdom we visited have never touched one.', who: 'Your own people, who counted.', trust: 'high',
+        guess: { q: 'Guess first: how many young people use clouds?', options: ['Most of them', 'About half', 'Fewer than 1 in 10'], answer: 2, after: 'It feels like everyone when it is all over your feed. It is not.' },
+      },
       { id: 'prices', icon: '📜', title: 'The small print', says: '"Paid promotion."', who: "Written under the poster. Tiny.", trust: 'high' },
     ],
   },
