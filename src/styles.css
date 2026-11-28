@@ -557,6 +557,8 @@ p { margin: 0; }
 .caption { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--bg); font-weight: 800; font-size: var(--t-md); line-height: 1.4; animation: pop 0.3s ease-out; }
 .cap-sub { margin-top: var(--s1); font-weight: 700; font-size: var(--t-sm); color: var(--ink-2); }
 .exam-side { display: grid; gap: var(--s3); align-content: start; }
+.exam-next { display: grid; gap: var(--s2); }
+.exam-next .btn.primary { order: -1; } /* the suggested next step goes first */
 .scanning { color: var(--primary); }
 .organs { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--s2); }
 .organ { min-height: 76px; padding: var(--s3) var(--s2); display: grid; justify-items: center; align-content: center; gap: var(--s1); font-weight: 800; font-size: var(--t-sm); }

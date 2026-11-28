@@ -69,6 +69,14 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
   });
 
   const allFound = !!p && p.symptoms.every((x) => p.found.includes(x));
+  // The cloud's journey is offered first on your first patient only. After that
+  // it's optional, and you go straight to choosing how to help.
+  const firstPatient = s.clinic.helped === 0 && s.clinic.ward.length === 0 && s.clinic.cured === 0;
+  const toCare = () => {
+    setFocus(null);
+    setResult(null);
+    setStage('care');
+  };
 
   const watch = async () => {
     setFocus(null);
@@ -178,11 +186,21 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
                 )}
                 {result && <p className={`fb ${result.ok ? 'ok' : 'no'}`}>{result.ok ? '✓ ' : '↻ '}{result.text}</p>}
                 {allFound && (
-                  <button className="btn primary big" onClick={watch}>
-                    ▶ Follow one cloud through the body
-                  </button>
+                  <div className="exam-next">
+                    <button className={`btn big ${firstPatient ? 'primary' : ''}`} onClick={watch}>
+                      <Icon name="play" size={18} /> Follow one cloud through the body
+                    </button>
+                    <button className={`btn big ${firstPatient ? '' : 'primary'}`} onClick={toCare}>
+                      {firstPatient ? 'Skip to treatment' : 'Choose how to help'}
+                    </button>
+                  </div>
                 )}
               </>
+            )}
+            {stage === 'watch' && (
+              <button className="btn" onClick={toCare}>
+                Skip to treatment
+              </button>
             )}
             {stage === 'watch' && (
               <ol className="steps">
