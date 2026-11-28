@@ -19,6 +19,7 @@ import { Chatter } from './ui/Chatter';
 import { confetti } from './ui/juice';
 import { Boosts, Shop } from './ui/Shop';
 import { REAL } from './game/content';
+import { CheckUp } from './ui/CheckUp';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -37,6 +38,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [exam, setExam] = useState<number | null>(null);
   const [shop, setShop] = useState(false);
+  const [check, setCheck] = useState<number | null>(null);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -70,6 +72,10 @@ export default function App() {
       if (e.type === 'stopped') sfx('poof');
       if (e.type === 'through') sfx('sad');
       if (e.type === 'built' && e.plot === 'castle') confetti();
+      if (e.type === 'cured') {
+        confetti(40);
+        sfx('cheer');
+      }
       if (e.type === 'quest') {
         confetti(24);
         sfx('quest');
@@ -187,6 +193,22 @@ export default function App() {
                 setExam(id);
                 game.state.paused = true;
               }}
+              onCheckUp={(cid) => {
+                setSel(null);
+                setCheck(cid);
+                game.state.paused = true;
+              }}
+            />
+          )}
+          {check !== null && (
+            <CheckUp
+              game={game}
+              citizenId={check}
+              onClose={() => {
+                setCheck(null);
+                game.state.paused = false;
+                setSel('healer');
+              }}
             />
           )}
           {exam !== null && (
@@ -196,6 +218,7 @@ export default function App() {
               onClose={() => {
                 setExam(null);
                 game.state.paused = false;
+                setSel('healer');
               }}
             />
           )}

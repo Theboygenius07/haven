@@ -140,6 +140,8 @@ export interface Patient {
   /** null until treated; then whether the best plan was chosen first time. */
   treated: boolean;
   careTries: number;
+  /** Left the ward: cured or walked out. */
+  done?: boolean;
 }
 
 export interface ClinicState {
@@ -152,9 +154,18 @@ export interface ClinicState {
   found: number;
   /** Patients treated with the best plan. */
   helped: number;
+  /** People in beds, recovering. */
+  ward: InCare[];
+  /** People who went all the way and went back to work. */
+  cured: number;
+  /** People who walked out because no one checked on them. */
+  walkedOut: number;
+  /** Check-ups done, and how many got the most supportive answer. */
+  checks: number;
+  bestAnswers: number;
 }
 
-export const newClinic = (): ClinicState => ({ patients: [], nextId: 1, nextIn: 2, firstTry: 0, found: 0, helped: 0 });
+export const newClinic = (): ClinicState => ({ patients: [], nextId: 1, nextIn: 2, firstTry: 0, found: 0, helped: 0, ward: [], cured: 0, walkedOut: 0, checks: 0, bestAnswers: 0 });
 
 /** Which symptoms a hooked citizen has right now, from the dependence state. */
 export function symptomsFor(tol: number, craving: number, _buzz: number, supplyOn: boolean, seed: number): SymptomId[] {
@@ -198,3 +209,116 @@ export function makePatient(c: ClinicState, citizenId: number, symptoms: Symptom
 
 /** Extra recovery support from treating patients well (on top of buildings). */
 export const clinicSupport = (c: ClinicState) => Math.min(0.2, c.helped * 0.05);
+
+// ---------- the ward: helping people stop ----------
+
+/** A check-up conversation: the patient says something, you choose how to reply. */
+export interface CheckCard {
+  id: string;
+  says: string;
+  options: { text: string; score: 0 | 1 | 2; why: string }[];
+}
+
+/** Based on NHS and NCSCT advice for helping a young person stop vaping. */
+export const CHECK_CARDS: CheckCard[] = [
+  {
+    id: 'crave-mates',
+    says: 'I really want one. Everyone at the well is having one.',
+    options: [
+      { text: 'Cravings pass in a few minutes. Want to go for a walk with me?', score: 2, why: 'Doing something else until the craving passes really helps.' },
+      { text: 'Just stay away from the well for a bit.', score: 1, why: 'Avoiding triggers helps, but they need something to do instead too.' },
+      { text: "Just use willpower. It's not hard.", score: 0, why: 'It is hard. Saying it isn\'t makes people feel worse, not stronger.' },
+    ],
+  },
+  {
+    id: 'slip',
+    says: "I slipped and had one last night. I've ruined everything.",
+    options: [
+      { text: "You've failed. You'll have to start again.", score: 0, why: 'Shame makes people give up. A slip is not the end.' },
+      { text: "One slip doesn't undo your progress. What made it hard?", score: 2, why: 'It often takes a few tries. Working out what went wrong helps next time.' },
+      { text: 'Try not to do it again.', score: 1, why: 'True, but they need support and a plan, not just a warning.' },
+    ],
+  },
+  {
+    id: 'moody',
+    says: "I can't focus and I keep snapping at everyone.",
+    options: [
+      { text: 'Stop being so moody.', score: 0, why: "It isn't their fault. That's withdrawal talking." },
+      { text: 'Get some sleep, maybe.', score: 1, why: 'Rest helps, but it helps more to know why they feel like this.' },
+      { text: "That's withdrawal. It's strongest in the first days, then it fades.", score: 2, why: 'Knowing it will pass makes it easier to get through.' },
+    ],
+  },
+  {
+    id: 'mates',
+    says: "My mates will think I'm boring if I stop.",
+    options: [
+      { text: 'Have one with them, just this once.', score: 0, why: '"Just once" is how the cycle starts again.' },
+      { text: 'Real mates will get it. Practise saying: "No thanks, I\'m good."', score: 2, why: 'Having the words ready makes saying no much easier.' },
+      { text: 'Find new mates.', score: 1, why: 'Sometimes needed, but most friends will respect a clear "no thanks".' },
+    ],
+  },
+  {
+    id: 'label',
+    says: "Velvet says it's just flavoured air.",
+    options: [
+      { text: 'Velvet is probably right.', score: 0, why: 'Velvet makes money if they keep buying.' },
+      { text: "Don't listen to her.", score: 1, why: 'Good instinct, but explaining why helps it stick.' },
+      { text: "It has nicotine in it. That's why it's so hard to stop.", score: 2, why: 'Knowing the real reason helps people stop blaming themselves.' },
+    ],
+  },
+  {
+    id: 'how',
+    says: 'What do I actually do when a craving hits?',
+    options: [
+      { text: 'Slow breaths, chew some gum, keep your hands busy. It passes.', score: 2, why: 'These are real NHS tips for handling cravings.' },
+      { text: 'Just wait it out.', score: 1, why: 'It will pass, but having things to do makes waiting easier.' },
+      { text: 'Have half a cloud to take the edge off.', score: 0, why: 'That keeps the brain hooked. The craving comes back stronger.' },
+    ],
+  },
+  {
+    id: 'tell',
+    says: "I'm scared to tell my parents.",
+    options: [
+      { text: 'Keep it a secret.', score: 0, why: 'Secrets make it harder to get help.' },
+      { text: 'Talking to an adult you trust really helps. Want me to come with you?', score: 2, why: 'Support from family or a trusted adult makes stopping much more likely.' },
+      { text: 'Maybe tell a friend first.', score: 1, why: 'A good start. An adult can help even more.' },
+    ],
+  },
+  {
+    id: 'one-a-day',
+    says: 'Is one cloud a day really that bad?',
+    options: [
+      { text: 'One a day is fine.', score: 0, why: 'Nicotine is addictive. One a day can easily become more.' },
+      { text: "Nicotine is addictive. One a day can easily turn into more. That's how it started for you.", score: 2, why: 'Being honest about how dependence grows helps people decide.' },
+      { text: "It's not great.", score: 1, why: 'True, but saying why helps it sink in.' },
+    ],
+  },
+];
+
+export interface InCare {
+  /** The patient record this came from. */
+  patientId: number;
+  citizenId: number;
+  name: string;
+  /** 0 to 100. At 100 they go back to work. */
+  recovery: number;
+  /** Game hour when the next check-up is due. */
+  dueAt: number;
+  checks: number;
+  /** Cards already used for this person. */
+  seen: string[];
+  admittedAt: number;
+}
+
+/** Hours between check-ups, and how late one can be before they walk out. */
+export const CHECK_EVERY = 8;
+export const CHECK_GRACE = 8;
+
+export function nextCard(c: InCare): CheckCard {
+  const left = CHECK_CARDS.filter((x) => !c.seen.includes(x.id));
+  const pool = left.length ? left : CHECK_CARDS;
+  return pool[(c.citizenId + c.checks * 3) % pool.length];
+}
+
+/** Recovery from a check-up answer. */
+export const CHECK_GAIN = [5, 18, 34];

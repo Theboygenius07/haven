@@ -28,7 +28,8 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
   const pads = PLOTS.filter((p) => !s.buildings[p.id] && game.available(p.id));
   const coins = PLOTS.filter((p) => (s.buildings[p.id]?.stored ?? 0) >= 1);
   const healer = PLOTS.find((p) => p.id === 'healer')!;
-  const waiting = s.buildings.healer ? game.waiting().length : 0;
+  const waiting = s.buildings.healer ? game.waiting().length + game.dueChecks().length : 0;
+  const due = s.buildings.healer ? game.dueChecks().length : 0;
   items.current = [
     ...pads.map((p) => ({ key: `pad-${p.id}`, x: p.x, y: 0.4, z: p.z })),
     ...coins.map((p) => ({ key: `coin-${p.id}`, x: p.x, y: 3.2, z: p.z })),
@@ -78,7 +79,7 @@ export function Overlays({ game, world, onPick }: { game: Game; world: World | n
       ))}
       {waiting > 0 && (
         <button ref={set('patients')} className="patient-badge" onClick={() => onPick('healer')} aria-label={`${waiting} patients waiting`}>
-          🩺 <b>{waiting}</b>
+          {due ? '❗' : '🩺'} <b>{waiting}</b>
         </button>
       )}
       {quest?.plot && (

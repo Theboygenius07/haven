@@ -75,8 +75,21 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
   const current = game.currentQuest();
   const list = game.quests();
   if (!current && !list.length) return null;
+  const stars = s.phase === 'play' && s.dep.active ? game.stars() : [];
   return (
     <aside className="quests" aria-label="Quests">
+      {stars.length > 0 && (
+        <div className="stars-panel">
+          <div className="q-head">🏆 Season goal</div>
+          {stars.map((st) => (
+            <div key={st.label} className={`star-row ${st.done ? 'done' : ''}`}>
+              <span aria-hidden>{st.done ? '⭐' : '☆'}</span>
+              <span>{st.label}</span>
+              {st.progress && <small>{st.progress}</small>}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="q-head">⭐ {s.phase === 'build' ? `Quest ${Math.min(s.questIndex + 1, list.length)} of ${list.length}` : 'Goals'}</div>
       {s.phase === 'build' && current ? (
         <button className="q-now" onClick={() => current.plot && onFocus(current.plot)}>

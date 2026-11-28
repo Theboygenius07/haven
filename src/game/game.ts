@@ -7,7 +7,7 @@ import * as D from './dependence';
 import { Defences, RaidEvent, RaidState, newRaid, raidOver, stepRaid, volley } from './raid';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
-import { ClinicState, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
+import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -38,7 +38,8 @@ export type FxEvent =
   | { type: 'dose' }
   | { type: 'coins'; plot: string; amount: number }
   | { type: 'built'; plot: string }
-  | { type: 'quest'; text: string };
+  | { type: 'quest'; text: string }
+  | { type: 'cured'; citizenId: number };
 
 export interface State {
   mode: Mode;
@@ -84,6 +85,8 @@ export interface State {
     paid: number;
     /** A restock waiting for your answer, with its price. */
     pending: { price: number } | null;
+    /** You turned VYBE down today: they'll send peddlers tonight. */
+    angry: boolean;
   };
   raid: RaidState | null;
   clinic: ClinicState;
@@ -131,6 +134,7 @@ export function newState(mode: Mode = 'season'): State {
       skipped: 0,
       paid: 0,
       pending: null,
+      angry: false,
     },
     raid: null,
     clinic: newClinic(),
@@ -185,7 +189,12 @@ export class Game {
     const s = this.state;
     if (!s.citizens.length) return 70;
     const hookedMood = this.hookedMood();
-    const sum = s.citizens.reduce((n, c) => n + (c.hooked ? hookedMood : 70), 0);
+    const inCare = new Map(s.clinic.ward.map((w) => [w.citizenId, w]));
+    const sum = s.citizens.reduce((n, c) => {
+      const w = inCare.get(c.id);
+      if (w) return n + 35 + 0.35 * w.recovery;
+      return n + (c.hooked ? hookedMood : 70);
+    }, 0);
     return Math.min(100, sum / s.citizens.length + boostTotal(s.boosts, s.hour, 'mood'));
   }
   hookedMood(): number {
@@ -218,6 +227,73 @@ export class Game {
     this.changed();
   }
 
+  /** Beds at the Healer's House: 2 per level. */
+  beds(): number {
+    const h = this.state.buildings.healer;
+    return h ? h.level * 2 : 0;
+  }
+  /** Patients who've been examined and are waiting for a bed. */
+  queued() {
+    const inWard = new Set(this.state.clinic.ward.map((w) => w.patientId));
+    return this.state.clinic.patients.filter((p) => p.treated && !inWard.has(p.id) && !p.done);
+  }
+  private admit(patientId: number) {
+    const s = this.state;
+    const p = s.clinic.patients.find((x) => x.id === patientId);
+    if (!p || s.clinic.ward.some((w) => w.patientId === patientId)) return;
+    if (s.clinic.ward.length >= this.beds()) return; // waits for a bed
+    s.clinic.ward.push({ patientId, citizenId: p.citizenId, name: p.name, recovery: 10, dueAt: s.hour + CHECK_EVERY, checks: 0, seen: [], admittedAt: s.hour });
+  }
+  /** Check-ups that are due now. */
+  dueChecks(): InCare[] {
+    return this.state.clinic.ward.filter((w) => this.state.hour >= w.dueAt);
+  }
+  /** Answer a check-up card. Returns the chosen option, for feedback. */
+  checkUp(citizenId: number, cardId: string, option: number) {
+    const s = this.state;
+    const w = s.clinic.ward.find((x) => x.citizenId === citizenId);
+    const card = CHECK_CARDS.find((c) => c.id === cardId);
+    if (!w || !card) return null;
+    const o = card.options[option];
+    w.recovery = Math.min(100, w.recovery + CHECK_GAIN[o.score]);
+    w.seen.push(card.id);
+    w.checks++;
+    w.dueAt = s.hour + CHECK_EVERY;
+    s.clinic.checks++;
+    if (o.score === 2) s.clinic.bestAnswers++;
+    this.discharge();
+    this.changed();
+    return o;
+  }
+  /** Anyone at 100% goes back to work, cured. */
+  private discharge() {
+    const s = this.state;
+    for (const w of [...s.clinic.ward]) {
+      if (w.recovery < 100) continue;
+      s.clinic.ward = s.clinic.ward.filter((x) => x !== w);
+      const c = s.citizens[w.citizenId];
+      if (c) c.hooked = false;
+      const p = s.clinic.patients.find((x) => x.id === w.patientId);
+      if (p) p.done = true;
+      s.clinic.cured++;
+      s.coins += 15;
+      this.fx.push({ type: 'cured', citizenId: w.citizenId });
+      this.say('cured', true);
+    }
+    for (const p of this.queued()) this.admit(p.id);
+  }
+
+  /** The three stars for this season. */
+  stars(): { label: string; done: boolean; progress: string }[] {
+    const s = this.state;
+    const hooked = this.hookedCount();
+    return [
+      { label: 'Get everyone off the clouds', done: s.dep.active && hooked === 0 && s.dep.closedAtH !== null, progress: s.dep.active ? `${hooked} hooked` : '' },
+      { label: "Help 3 people at the Healer's House", done: s.clinic.cured >= 3, progress: `${Math.min(3, s.clinic.cured)}/3` },
+      { label: 'Let no more than 1 peddler through', done: s.nights > 0 && s.through <= 1, progress: s.nights ? `${s.through} through` : 'no raids yet' },
+    ];
+  }
+
   /** Healer's House: tap an organ for a symptom. */
   diagnose(patientId: number, symptom: SymptomId, organ: Organ): boolean {
     const p = this.state.clinic.patients.find((x) => x.id === patientId);
@@ -231,7 +307,7 @@ export class Game {
     const p = this.state.clinic.patients.find((x) => x.id === patientId);
     if (!p) return null;
     const plan = treat(this.state.clinic, p, planId);
-    if (plan.best) this.state.dep.s.craving *= 0.7;
+    if (plan.best) this.admit(p.id);
     this.changed();
     return plan;
   }
@@ -365,6 +441,7 @@ export class Game {
       }
     } else {
       s.dep.skipped++;
+      s.dep.angry = true;
       this.say('skipped', true);
     }
     s.dep.pending = null;
@@ -636,9 +713,10 @@ export class Game {
       return (from < target && to >= target) || (from < target + 24 && to >= target + 24);
     };
     if (passed(TUNE.restockHour) && s.dep.active && s.dep.closedAtH === null) this.morningRestock();
-    if (passed(TUNE.nightStart) && s.dep.closedAtH !== null && !s.raid) {
+    if (passed(TUNE.nightStart) && (s.dep.closedAtH !== null || s.dep.angry) && !s.raid) {
       s.raid = newRaid(s.nights);
       s.nights++;
+      s.dep.angry = false;
       this.say('raid', true);
     }
     if (passed(12) && s.signs.auto !== null && !s.said.includes('denial') && day(s.hour) > day(s.signs.auto)) this.say('denial');
@@ -683,6 +761,11 @@ export class Game {
       if (s.dep.s.tol >= 0.3 && this.sign('more')) this.say('more');
     }
     if (s.dep.s.craving > 25 && supplyOn && this.sign('grumpy')) this.say('grumpy');
+    if (!supplyOn && D.isRecovered(s.dep.s)) {
+      // Withdrawal has passed for everyone left: they're back to normal.
+      const inCare = new Set(s.clinic.ward.map((w) => w.citizenId));
+      for (const c of s.citizens) if (c.hooked && !inCare.has(c.id)) c.hooked = false;
+    }
     if (supplyOn && this.workRate() < 0.88 && !s.said.includes('slow')) this.say('slow');
     this.stepClinic(hours, supplyOn);
   }
@@ -691,6 +774,25 @@ export class Game {
     const s = this.state;
     const c = s.clinic;
     if (!s.buildings.healer) return;
+    // People in beds recover a little on their own; check-ups do most of it.
+    const support = this.support();
+    for (const w of [...c.ward]) {
+      w.recovery = Math.min(100, w.recovery + hours * (0.5 + support * 1.2));
+      if (s.hour > w.dueAt + CHECK_GRACE) {
+        if (supplyOn) {
+          // Nobody checked on them, and the well is right there.
+          c.ward = c.ward.filter((x) => x !== w);
+          const p = c.patients.find((x) => x.id === w.patientId);
+          if (p) p.done = true;
+          c.walkedOut++;
+          this.say('walkout', true);
+        } else {
+          w.recovery = Math.max(0, w.recovery - 15);
+          w.dueAt = s.hour + CHECK_EVERY / 2;
+        }
+      } else if (s.hour >= w.dueAt && !s.said.includes('checkup')) this.say('checkup');
+    }
+    this.discharge();
     c.nextIn -= hours;
     if (c.nextIn > 0 || this.waiting().length >= 3) return;
     const busy = new Set(c.patients.map((p) => p.citizenId));
@@ -732,6 +834,10 @@ export class Game {
       if (e.type === 'through') {
         s.through++;
         D.relapse(s.dep.s);
+        // They sell to someone new: another citizen gets hooked.
+        const inCare = new Set(s.clinic.ward.map((w) => w.citizenId));
+        const target = s.citizens.find((c) => !c.hooked && !inCare.has(c.id));
+        if (target) target.hooked = true;
         this.say('through', true);
       }
     }
@@ -759,7 +865,7 @@ export class Game {
   private checkEnd(): boolean {
     const s = this.state;
     if (s.ending) return false;
-    if (s.dep.closedAtH !== null && s.nights > 0 && !s.raid && D.isRecovered(s.dep.s)) {
+    if (s.dep.closedAtH !== null && s.nights > 0 && !s.raid && this.hookedCount() === 0) {
       s.ending = 'clear';
       this.say('clear', true);
       return true;

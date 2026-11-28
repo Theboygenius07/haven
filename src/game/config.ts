@@ -32,7 +32,7 @@ export const KINDS: Record<Kind, KindInfo> = {
   market: { name: 'Market', icon: '🛒', cost: [30, 70], rate: 2, cap: 50, blurb: 'Where your people buy and sell. Makes the most coins.' },
   tower: { name: 'Watchtower', icon: '🏹', cost: [40], rate: 0, cap: 0, blurb: 'Archers on top shoot at VYBE peddlers at night.' },
   barracks: { name: 'Barracks', icon: '🛡️', cost: [35, 60], rate: 0, cap: 0, blurb: 'Spear guards who hold the gate at night.' },
-  healer: { name: "Healer's House", icon: '💚', cost: [50], rate: 0, cap: 0, blurb: 'Where unwell or hooked people get help. Cravings feel softer.' },
+  healer: { name: "Healer's House", icon: '💚', cost: [50, 60, 90], rate: 0, cap: 0, blurb: 'Where unwell or hooked people get help. Cravings feel softer.' },
   field: { name: 'Games Field', icon: '⚽', cost: [35], rate: 0, cap: 0, blurb: 'Somewhere fun to go. Busy people crave less.' },
   well: { name: 'Cloud Well', icon: '☁️', cost: [0], rate: 0, cap: 0, blurb: "VYBE's gift." },
   stall: { name: 'VYBE Stall', icon: '☁️', cost: [0], rate: 0, cap: 0, blurb: 'VYBE set up shop anyway.' },
@@ -127,7 +127,7 @@ export const TUNE = {
   standingOrderAfter: 4,
   toleranceGainPerDose: 0.03,
   maxTolerance: 0.85,
-  toleranceLossPerHour: 0.014,
+  toleranceLossPerHour: 0.008,
   declineShare: 1 / 3,
 
   // Combat

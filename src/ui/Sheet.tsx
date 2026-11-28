@@ -12,7 +12,7 @@ import { sfx } from './sound';
 import { SYMPTOMS } from '../game/clinic';
 import { REAL } from '../game/content';
 
-export function Sheet({ game, plot, onClose, onExamine }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void }) {
+export function Sheet({ game, plot, onClose, onExamine, onCheckUp }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void }) {
   const s = useGame(game);
   const p = plotById(plot);
   const b = s.buildings[plot];
@@ -67,7 +67,7 @@ export function Sheet({ game, plot, onClose, onExamine }: { game: Game; plot: st
             </button>
           </div>
         )}
-        {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} />}
+        {b.kind === 'healer' && <Patients game={game} onExamine={onExamine} onCheckUp={onCheckUp} />}
         {b.kind === 'tower' && (
           <Upgrade game={game} kind="bows" label="Longbows" desc="Arrows fly further and hit harder." />
         )}
@@ -179,26 +179,60 @@ function SourcePanel({ game, onClose }: { game: Game; onClose: () => void }) {
   );
 }
 
-/** People waiting at the Healer's House. */
-function Patients({ game, onExamine }: { game: Game; onExamine: (id: number) => void }) {
+/** The Healer's House: beds with people recovering, and people waiting. */
+function Patients({ game, onExamine, onCheckUp }: { game: Game; onExamine: (id: number) => void; onCheckUp: (citizenId: number) => void }) {
   const s = useGame(game);
   const waiting = game.waiting();
+  const queued = game.queued();
   const c = s.clinic;
+  const beds = game.beds();
   return (
     <div className="patients">
-      {waiting.length ? (
-        waiting.map((p) => (
-          <button key={p.id} className="patient" onClick={() => onExamine(p.id)}>
-            <span className="pt-face" aria-hidden>🧑</span>
-            <span className="pt-name">{p.name}</span>
-            <span className="pt-syms" aria-hidden>{p.symptoms.map((x) => SYMPTOMS[x].icon).join(' ')}</span>
-            <span className="pt-go">Examine</span>
-          </button>
-        ))
-      ) : (
-        <p className="hint">{s.dep.active ? 'No one waiting right now. People who use clouds will come here when they feel unwell.' : 'Quiet for now.'}</p>
-      )}
-      {c.helped > 0 && <p className="hint">Helped: {c.helped} · Recovery is faster for everyone.</p>}
+      <div className="ward-h">
+        <b>Beds</b> <span>{c.ward.length} of {beds} in use</span>
+        {c.cured > 0 && <span className="cured-count">💪 {c.cured} back to work</span>}
+      </div>
+      <div className="ward">
+        {c.ward.map((w) => {
+          const due = s.hour >= w.dueAt;
+          return (
+            <div key={w.patientId} className={`bed ${due ? 'due' : ''}`}>
+              <span className="bed-icon" aria-hidden>🛏️</span>
+              <div className="bed-main">
+                <b>{w.name}</b>
+                <div className="rec-bar" aria-label={`${Math.round(w.recovery)}% recovered`}>
+                  <i style={{ width: `${w.recovery}%` }} />
+                </div>
+                <small>{w.recovery < 35 ? 'The first days are the hardest' : w.recovery < 75 ? 'Getting there' : 'Nearly back to normal'}</small>
+              </div>
+              {due ? (
+                <button className="btn primary small" onClick={() => onCheckUp(w.citizenId)}>
+                  💬 Check-up
+                </button>
+              ) : (
+                <small className="next-check">Next check-up in {Math.ceil(w.dueAt - s.hour)}h</small>
+              )}
+            </div>
+          );
+        })}
+        {Array.from({ length: Math.max(0, beds - c.ward.length) }).map((_, i) => (
+          <div key={`empty${i}`} className="bed empty">
+            <span className="bed-icon" aria-hidden>🛏️</span> Empty bed
+          </div>
+        ))}
+      </div>
+      {queued.length > 0 && <p className="hint">⏳ {queued.length} waiting for a free bed. Level up the Healer's House for more beds.</p>}
+      {waiting.length > 0 && <div className="ward-h"><b>Waiting to be examined</b></div>}
+      {waiting.map((p) => (
+        <button key={p.id} className="patient" onClick={() => onExamine(p.id)}>
+          <span className="pt-face" aria-hidden>🧑</span>
+          <span className="pt-name">{p.name}</span>
+          <span className="pt-syms" aria-hidden>{p.symptoms.map((x) => SYMPTOMS[x].icon).join(' ')}</span>
+          <span className="pt-go">Examine</span>
+        </button>
+      ))}
+      {!waiting.length && !c.ward.length && <p className="hint">{s.dep.active ? 'No one here yet. Tap a citizen who is coughing to send them in.' : 'Quiet for now.'}</p>}
+      {c.walkedOut > 0 && <p className="hint warn">🚪 {c.walkedOut} walked out because no one checked on them.</p>}
       <p className="real">🌍 {REAL.healer}</p>
     </div>
   );

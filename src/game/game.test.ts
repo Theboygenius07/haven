@@ -216,3 +216,34 @@ describe('presenter shortcuts', () => {
     expect(g.state.phase).toBe('offer');
   });
 });
+
+describe('the ward', () => {
+  it('check-ups get patients back to work, cured', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('accept');
+    g.state.coins = 5000;
+    g.build('healer');
+    run(g, TUNE.hourSeconds * 30, () => true);
+    const p = g.waiting()[0];
+    expect(p).toBeDefined();
+    g.treat(p.id, 'support');
+    expect(g.state.clinic.ward.length).toBe(1);
+    const w = g.state.clinic.ward[0];
+    for (let i = 0; i < 4 && g.state.clinic.ward.length; i++) {
+      g.state.hour = w.dueAt;
+      g.checkUp(w.citizenId, 'how', 0);
+    }
+    expect(g.state.clinic.cured).toBe(1);
+    expect(g.state.citizens[w.citizenId].hooked).toBe(false);
+  });
+
+  it('turning VYBE down brings an attack that night', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('accept');
+    run(g, TUNE.hourSeconds * 40, () => false);
+    expect(g.state.dep.skipped).toBeGreaterThan(0);
+    expect(g.state.nights).toBeGreaterThan(0);
+  });
+});

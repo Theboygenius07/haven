@@ -26,28 +26,18 @@ export const BUILD_QUESTS: Quest[] = [
 
 /** After VYBE arrives the goals change with what you decide. */
 export function playGoals(s: State): Quest[] {
+  const source = s.dep.source === 'stall' ? 'stall' : 'square';
   if (s.dep.closedAtH === null) {
     return [
       { id: 'healer', text: "Why is everyone slowing down? Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 10 },
-      { id: 'patient', text: 'Examine a patient there', plot: 'healer', done: (st) => st.clinic.helped > 0, reward: 15 },
-      { id: 'grow', text: 'Build more houses', plot: nextFree(s, ['house2', 'house3', 'house4']), done: (st) => countKind(st, 'house') >= 3, reward: 15 },
-      { id: 'barracks', text: 'Build a barracks to guard the gate', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
-      { id: 'expand', text: 'Move your walls out for more room', plot: 'castle', done: (st) => st.wall >= 2, reward: 20 },
+      { id: 'patient', text: 'Examine a patient and give them a bed', plot: 'healer', done: (st) => st.clinic.ward.length > 0 || st.clinic.cured > 0, reward: 15 },
+      { id: 'barracks', text: 'Build a barracks and train an army', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
+      { id: 'close', text: "Shut VYBE's well for good", plot: source, done: (st) => st.dep.closedAtH !== null, reward: 0 },
     ];
   }
   return [
-    { id: 'guard', text: 'Hold the gate at night', plot: built(s, 'barracks') ? undefined : 'barracks', done: (st) => st.nights > 0 && !st.raid, reward: 0 },
-    { id: 'healer', text: "Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 0 },
-    { id: 'patients', text: 'Help 3 patients', plot: 'healer', done: (st) => st.clinic.helped >= 3, reward: 0 },
-    { id: 'field', text: 'Build a Games Field', plot: 'field', done: (st) => built(st, 'field'), reward: 0 },
-    { id: 'recover', text: 'Help everyone get back to normal', done: () => false, reward: 0 },
+    { id: 'guard', text: 'Defend the gate when the Legion comes', plot: built(s, 'barracks') ? undefined : 'barracks', done: (st) => st.nights > 0 && !st.raid, reward: 0 },
+    { id: 'checkups', text: 'Do check-ups at the Healer\'s House', plot: 'healer', done: (st) => st.clinic.checks >= 3, reward: 0 },
+    { id: 'cure', text: 'Get everyone off the clouds', done: (st) => st.citizens.every((c) => !c.hooked), reward: 0 },
   ];
-}
-
-function countKind(s: State, kind: string): number {
-  return Object.values(s.buildings).filter((b) => b.kind === kind).length;
-}
-
-function nextFree(s: State, plots: string[]): string | undefined {
-  return plots.find((p) => !s.buildings[p]);
 }
