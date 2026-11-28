@@ -9,6 +9,7 @@ import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { DRILL_CARDS } from './drill';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
+import { broken, crateAt } from './inspect';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -100,6 +101,9 @@ export interface State {
   meet: Enemy | null;
   /** Saying-no drill: how many done, and how many got the best answer. */
   drills: { done: number; best: number };
+  /** Crates seized in battle, waiting to be inspected; and how inspections went. */
+  crates: number;
+  inspected: { done: number; right: number };
   clinic: ClinicState;
   boosts: ActiveBoost[];
   nights: number;
@@ -155,6 +159,8 @@ export function newState(mode: Mode = 'season'): State {
     seenEnemies: [],
     meet: null,
     drills: { done: 0, best: 0 },
+    crates: 0,
+    inspected: { done: 0, right: 0 },
     clinic: newClinic(),
     boosts: [],
     nights: 0,
@@ -898,6 +904,23 @@ export class Game {
     return { ...o, trained };
   }
 
+  /** Inspect the next seized crate. `illegal` is the player's call. */
+  inspect(illegal: boolean) {
+    const s = this.state;
+    if (s.crates <= 0) return null;
+    const crate = crateAt(s.inspected.done);
+    const reasons = broken(crate);
+    const right = illegal === reasons.length > 0;
+    s.crates--;
+    s.inspected.done++;
+    if (right) {
+      s.inspected.right++;
+      s.coins += 8;
+    }
+    this.changed();
+    return { crate, reasons, right };
+  }
+
   /** What the scouts say is coming tonight, if VYBE is angry. */
   scoutReport(): Partial<Record<Enemy, number>> | null {
     const s = this.state;
@@ -938,6 +961,7 @@ export class Game {
       s.coins += b.loot;
       for (const k of Object.keys(b.lost) as Troop[]) s.army[k] = Math.max(0, s.army[k] - b.lost[k]);
       s.report = makeReport(b);
+      s.crates += Math.min(3, b.defeated);
       s.battle = null;
       this.say(b.over === 'held' ? 'held' : 'through', true);
     }

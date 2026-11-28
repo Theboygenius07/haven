@@ -245,3 +245,19 @@ describe('saying-no drill', () => {
     expect(g.state.drills).toEqual({ done: 2, best: 1 });
   });
 });
+
+describe('spot the illegal vape', () => {
+  it('seized crates can be inspected, and right calls pay', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline');
+    g.state.crates = 2;
+    const coins = g.state.coins;
+    const a = g.inspect(true); // Mango Ice at 50 mg/ml: illegal
+    expect(a?.right).toBe(true);
+    const b = g.inspect(true); // Bubblegum follows the rules: legal
+    expect(b?.right).toBe(false);
+    expect(g.state.coins).toBe(coins + 8);
+    expect(g.inspect(true)).toBeNull();
+  });
+});

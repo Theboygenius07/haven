@@ -91,7 +91,7 @@ export function MeetEnemy({ game }: { game: Game }) {
 }
 
 /** After a battle: what happened, what got through, and the lesson. */
-export function BattleReportCard({ game }: { game: Game }) {
+export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: () => void }) {
   const s = useGame(game);
   const r = s.report;
   if (!r) return null;
@@ -136,9 +136,21 @@ export function BattleReportCard({ game }: { game: Game }) {
         ) : (
           <p className="fb ok">Every tactic was stopped. The right skills beat the right tricks.</p>
         )}
-        <button className="btn primary big" onClick={() => game.closeReport()}>
-          Back to Haven
-        </button>
+        {s.crates > 0 ? (
+          <button
+            className="btn primary big"
+            onClick={() => {
+              game.closeReport();
+              onInspect();
+            }}
+          >
+            🔍 Inspect {s.crates} seized crate{s.crates === 1 ? '' : 's'}
+          </button>
+        ) : (
+          <button className="btn primary big" onClick={() => game.closeReport()}>
+            Back to Haven
+          </button>
+        )}
       </div>
     </div>
   );

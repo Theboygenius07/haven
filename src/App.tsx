@@ -22,6 +22,7 @@ import { CheckUp } from './ui/CheckUp';
 import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Battle';
 import { KingdomReport } from './ui/Report';
 import { Drill } from './ui/Drill';
+import { Inspect } from './ui/Inspect';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -43,6 +44,7 @@ export default function App() {
   const [check, setCheck] = useState<number | null>(null);
   const [report, setReport] = useState(false);
   const [drill, setDrill] = useState(false);
+  const [inspect, setInspect] = useState(false);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -252,7 +254,22 @@ export default function App() {
           <BattleBanner game={game} />
           <ScoutReport game={game} onTrain={() => setSel('barracks')} />
           <MeetEnemy game={game} />
-          <BattleReportCard game={game} />
+          <BattleReportCard
+            game={game}
+            onInspect={() => {
+              setInspect(true);
+              game.state.paused = true;
+            }}
+          />
+          {inspect && (
+            <Inspect
+              game={game}
+              onClose={() => {
+                setInspect(false);
+                game.state.paused = false;
+              }}
+            />
+          )}
           {toast && (
             <div className="toast" role="status">
               <span aria-hidden>⭐</span> Quest complete: {toast}
