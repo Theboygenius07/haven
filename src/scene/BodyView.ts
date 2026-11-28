@@ -10,25 +10,62 @@ import type { Organ } from '../game/clinic';
 import { addFace } from './thumbs';
 import { makePerson } from './people';
 import { Orbit } from './orbit';
+import { makeStudio, softDot, Studio } from './studio';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const PINK = 0xff7ac8;
 
-function lumpy(geo: THREE.BufferGeometry, amount: number, seed: number): THREE.BufferGeometry {
+/** Smooth a geometry's seams: shared corners get one normal. */
+function smooth(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  geo.deleteAttribute('normal');
+  geo.deleteAttribute('uv');
+  const out = mergeVertices(geo, 1e-4);
+  out.computeVertexNormals();
+  return out;
+}
+
+/** A smooth blob: a unit sphere bent into shape by `f`, which moves each point in place. */
+function shaped(detail: number, f: (v: THREE.Vector3) => void): THREE.BufferGeometry {
+  const geo = smooth(new THREE.IcosahedronGeometry(1, detail));
   const pos = geo.attributes.position;
-  let a = seed;
-  const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647);
-  const seen = new Map<string, number>();
+  const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    const key = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-    let f = seen.get(key);
-    if (f === undefined) {
-      f = 1 + (rnd() - 0.5) * amount;
-      seen.set(key, f);
-    }
-    pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f, pos.getZ(i) * f);
+    v.fromBufferAttribute(pos, i);
+    f(v);
+    pos.setXYZ(i, v.x, v.y, v.z);
   }
   geo.computeVertexNormals();
   return geo;
+}
+
+/** See-through X-ray skin: nearly clear where it faces you, glowing at the edges. */
+function xrayShell(color: number, base: number, edge: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color(color) }, base: { value: base }, edge: { value: edge } },
+    vertexShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal);
+        vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform float base;
+      uniform float edge;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.4);
+        gl_FragColor = vec4(color, base + f * edge);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
 }
 
 interface Dot {
@@ -75,7 +112,11 @@ export class BodyView {
   private clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3);
   private scanY = 3;
   private scanning = false;
-  private beam!: THREE.Mesh;
+  private beam!: THREE.Group;
+  private studio: Studio;
+  private glowTex = softDot(1);
+  private dotGeo = new THREE.SphereGeometry(0.022, 10, 8);
+  private dotMats = new Map<number, { core: THREE.MeshBasicMaterial; halo: THREE.SpriteMaterial }>();
   private xray = false;
   // Camera framing (smoothly follows the goal).
   private look = { y: 1.25, dist: 6.4 };
@@ -86,11 +127,7 @@ export class BodyView {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.localClippingEnabled = true;
     host.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.touchAction = 'none';
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8899bb, 1.6));
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(2, 4, 3);
-    this.scene.add(key);
+    this.studio = makeStudio(this.renderer, this.scene, { rim: 1.8 });
     this.build();
     this.bind();
     this.resize();
@@ -114,95 +151,158 @@ export class BodyView {
     });
     this.scene.add(skin);
 
-    // Inside: a see-through body outline and a simple skeleton.
-    const xMat = new THREE.MeshBasicMaterial({ color: 0x7cc4ff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
-    const rim = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.18, side: THREE.BackSide, depthWrite: false });
-    const bodyShape = [
-      [0.0, 0.3], [0.33, 0.32], [0.42, 0.55], [0.45, 0.9], [0.44, 1.2], [0.38, 1.42], [0.16, 1.56], [0.12, 1.62], [0.12, 1.76], [0.0, 1.78],
-    ].map(([r, y]) => new THREE.Vector2(r, y));
-    const shell = new THREE.Mesh(new THREE.LatheGeometry(bodyShape, 40), xMat);
+    // Inside: a glassy X-ray outline that glows at its edges.
+    const xMat = xrayShell(0x8fd3ff, 0.035, 0.6);
+    const profile = new THREE.SplineCurve(
+      [
+        [0.0, 0.3], [0.3, 0.31], [0.4, 0.45], [0.43, 0.7], [0.4, 0.95], [0.44, 1.22], [0.43, 1.38], [0.32, 1.49], [0.15, 1.56], [0.12, 1.65], [0.12, 1.76], [0.0, 1.79],
+      ].map(([r, y]) => new THREE.Vector2(r, y)),
+    ).getPoints(60);
+    profile[0].x = 0;
+    profile[profile.length - 1].x = 0;
+    const shell = new THREE.Mesh(smooth(new THREE.LatheGeometry(profile, 56)), xMat);
     shell.scale.set(1, 1, 0.7);
-    const shellRim = new THREE.Mesh(new THREE.LatheGeometry(bodyShape.map((p) => new THREE.Vector2(p.x * 1.04, p.y)), 40), rim);
-    shellRim.scale.set(1, 1, 0.72);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), xMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 40, 30), xMat);
     head.position.set(0, 2.02, 0.02);
     head.scale.set(1, 1.1, 1.05);
-    const legs = [-1, 1].map((sx) => {
-      const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 12), xMat);
-      l.position.set(sx * 0.17, 0.34, 0);
-      return l;
-    });
-    this.scene.add(shell, shellRim, head, ...legs);
-    const bone = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, emissive: 0x5fa8e0, emissiveIntensity: 0.35, transparent: true, opacity: 0.55 });
-    for (let i = 0; i < 6; i++) {
-      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.34 - Math.abs(i - 2.5) * 0.025, 0.012, 6, 28, Math.PI * 1.6), bone);
-      rib.rotation.x = Math.PI / 2;
-      rib.rotation.z = -Math.PI * 0.3;
-      rib.scale.set(1, 0.7, 1);
-      rib.position.y = 1.32 - i * 0.1;
-      this.scene.add(rib);
+    const limbs: THREE.Mesh[] = [];
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.5, 8, 20), xMat);
+      leg.position.set(sx * 0.17, 0.34, 0);
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.62, 8, 20), xMat);
+      arm.position.set(sx * 0.47, 1.02, 0);
+      arm.rotation.z = sx * 0.12;
+      limbs.push(leg, arm);
     }
-    for (let i = 0; i < 14; i++) {
-      const v = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), bone);
-      v.position.set(0, 0.45 + i * 0.085, -0.17);
-      this.scene.add(v);
-    }
-    const pelvis = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 20), bone);
-    pelvis.rotation.x = Math.PI / 2;
-    pelvis.position.y = 0.42;
-    this.scene.add(pelvis);
+    this.scene.add(shell, head, ...limbs);
+    this.buildSkeleton();
 
-    const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, emissive: 0x000000 });
-
-    // Brain: see-through, so the reward centre inside can be watched.
+    // Brain: see-through, with folds, so the reward centre inside can be watched.
+    const brainMat = new THREE.MeshPhysicalMaterial({ color: 0xf4a3c4, roughness: 0.55, sheen: 1, sheenColor: 0xffe0ec, sheenRoughness: 0.5, transparent: true, opacity: 0.62, depthWrite: false });
     const brain = new THREE.Mesh(
-      lumpy(new THREE.IcosahedronGeometry(0.24, 3), 0.12, 7),
-      new THREE.MeshStandardMaterial({ color: 0xf6a9c9, roughness: 0.6, transparent: true, opacity: 0.6, depthWrite: false }),
+      shaped(26, (v) => {
+        const { x, y, z } = v;
+        const g = Math.sin(x * 11 + Math.sin(z * 7) * 2) * Math.sin(z * 10 + Math.sin(y * 8) * 2) * Math.sin(y * 12 + Math.sin(x * 9) * 2);
+        let r = 0.97 + 0.07 * (1 - Math.abs(g)); // ridges and grooves
+        if (y > -0.3) r *= 1 - 0.13 * Math.exp(-(x * x) / 0.006); // the gap between the two halves
+        v.set(x * 0.24 * r, y * 0.2 * r * (y < -0.5 ? 0.85 : 1), z * 0.28 * r);
+      }),
+      brainMat,
     );
     brain.position.set(0, 2.08, 0.01);
-    brain.scale.set(1, 0.82, 1.15);
-    this.scene.add(brain);
-    this.reward = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffc400, emissiveIntensity: 0.2 }));
+    const cerebellum = new THREE.Mesh(
+      shaped(12, (v) => {
+        const r = 1 + 0.05 * Math.sin(v.y * 34);
+        v.set(v.x * 0.13 * r, v.y * 0.065 * r, v.z * 0.08 * r);
+      }),
+      brainMat,
+    );
+    cerebellum.position.set(0, 1.93, -0.15);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.2, 16), brainMat);
+    stem.position.set(0, 1.86, -0.07);
+    this.scene.add(brain, cerebellum, stem);
+    this.reward = new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffe27a, emissive: 0xffc400, emissiveIntensity: 0.2 }));
     this.reward.position.set(0, 2.05, 0.03);
     this.receptors.position.copy(this.reward.position);
     this.scene.add(this.reward, this.receptors);
     this.setTolerance(0);
 
-    // Mouth, throat and airways.
+    // Mouth, throat and windpipe (with its rings of cartilage).
+    const tissue = (c: number) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.45, sheen: 1, sheenColor: 0xffe2e6, sheenRoughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4, emissive: 0x000000 });
     const mouthPt = new THREE.Vector3(0, 1.9, 0.22);
     const throat = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.92, 0.5), mouthPt, new THREE.Vector3(0, 1.8, 0.12), new THREE.Vector3(0, 1.6, 0.04), new THREE.Vector3(0, 1.3, 0.02)]);
-    const airMat = mat(0xf7b7ad);
     const throatTube = new THREE.CatmullRomCurve3([mouthPt, new THREE.Vector3(0, 1.8, 0.12), new THREE.Vector3(0, 1.6, 0.04), new THREE.Vector3(0, 1.3, 0.02)]);
-    const throatMesh = new THREE.Mesh(new THREE.TubeGeometry(throatTube, 24, 0.04, 10), airMat);
-    const lips = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.018, 8, 20), mat(0xe8828e));
+    const throatMesh = new THREE.Mesh(new THREE.TubeGeometry(throatTube, 40, 0.038, 16), tissue(0xf4ada4));
+    const ringMat = tissue(0xfbd6cf);
+    const rings = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.008, 8, 24), ringMat);
+      r.position.set(0, 1.34 + i * 0.04, 0.025 + i * 0.002);
+      r.rotation.x = Math.PI / 2;
+      return r;
+    });
+    const lips = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.02, 12, 28), tissue(0xe07c8a));
     lips.position.copy(mouthPt);
     const bronchi: THREE.CatmullRomCurve3[] = [-1, 1].map(
       (sx) => new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.3, 0.02), new THREE.Vector3(sx * 0.1, 1.22, 0.02), new THREE.Vector3(sx * 0.2, 1.1, 0.02)]),
     );
-    const bronchiMesh = bronchi.map((c) => new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.025, 8), airMat));
-    this.scene.add(throatMesh, lips, ...bronchiMesh);
+    const bronchiMat = tissue(0xf4ada4);
+    const bronchiMesh = bronchi.map((c) => new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.024, 12), bronchiMat));
+    this.scene.add(throatMesh, lips, ...rings, ...bronchiMesh);
     this.airway = [throat, ...bronchi];
 
-    // Lungs.
-    const lungs = [-1, 1].map((sx, i) => {
-      const l = new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(0.2, 2), 0.08, 11 + i), mat(0xff97a8));
-      l.position.set(sx * 0.21, 1.04, 0);
-      l.scale.set(0.95, 1.7, 0.8);
+    // Lungs: narrow at the top, flat where they meet the heart, curved over the
+    // diaphragm, with grooves between the lobes.
+    const lungMat = tissue(0xff8fa3);
+    const lungs = [-1, 1].map((side) => {
+      const l = new THREE.Mesh(
+        shaped(16, (v) => {
+          const { x, y, z } = v;
+          const s = 1 - 0.42 * Math.max(0, y);
+          let px = x * 0.2 * s;
+          let py = y * 0.33;
+          let pz = z * 0.16 * s;
+          if (px * side < 0) px *= 0.5;
+          if (y < -0.55) py += 0.07 * (1 - Math.min(1, (x * x + z * z) * 1.6));
+          const g = py * 0.75 + pz * 0.66;
+          let groove = Math.exp(-(g * g) / 0.0008);
+          if (side < 0 && pz > 0) groove = Math.max(groove, Math.exp(-((py - 0.04) ** 2) / 0.0006) * Math.min(1, pz * 12));
+          const k = 1 - 0.1 * groove;
+          v.set(px * k, py, pz * k);
+        }),
+        lungMat,
+      );
+      l.position.set(side * 0.21, 1.04, 0);
       return l;
     });
     this.scene.add(...lungs);
 
-    // Heart.
-    this.heart = new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(0.095, 2), 0.06, 3), mat(0xe2343f));
+    // Heart: rounded, pointing down to the left, with the big vessels on top.
+    const heartMat = new THREE.MeshPhysicalMaterial({ color: 0xd42f3e, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: 0xff9aa5, emissive: 0x000000 });
+    const heartGeo = shaped(14, (v) => {
+      const { x, y, z } = v;
+      const s = y < 0 ? 1 - 0.55 * -y : 1 + 0.08 * Math.cos(x * 6) * y;
+      let pz = z * 0.09 * s;
+      const px = x * 0.1 * s;
+      const sulcus = Math.exp(-((px + y * 0.03) ** 2) / 0.0005) * Math.max(0, z);
+      pz *= 1 - 0.1 * sulcus;
+      v.set(px, y * 0.125, pz);
+    });
+    heartGeo.rotateZ(0.5);
+    this.heart = new THREE.Mesh(heartGeo, heartMat);
     this.heart.position.set(0.05, 0.88, 0.12);
-    this.heart.scale.set(1, 1.15, 0.9);
-    this.scene.add(this.heart);
+    const aorta = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02, 0.96, 0.13), new THREE.Vector3(0.01, 1.1, 0.1), new THREE.Vector3(0.04, 1.18, 0.0), new THREE.Vector3(0.06, 1.1, -0.08), new THREE.Vector3(0.06, 0.88, -0.1)]), 32, 0.026, 12),
+      heartMat,
+    );
+    const pulmonary = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.01, 0.95, 0.16), new THREE.Vector3(-0.07, 1.05, 0.12), new THREE.Vector3(-0.15, 1.05, 0.06)]), 20, 0.02, 10),
+      new THREE.MeshPhysicalMaterial({ color: 0x8a5bbf, roughness: 0.4, clearcoat: 0.5, emissive: 0x000000 }),
+    );
+    this.scene.add(this.heart, aorta, pulmonary);
 
-    // Liver (on the body's right, which is your left).
-    const liver = new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(0.16, 2), 0.1, 21), mat(0x9a3b2e));
-    liver.position.set(-0.13, 0.7, 0.04);
-    liver.scale.set(1.5, 0.7, 0.9);
+    // Liver (on the body's right, which is your left): a smooth wedge.
+    const liver = new THREE.Mesh(
+      shaped(14, (v) => {
+        const { x, y, z } = v;
+        const t = 1 - 0.55 * ((x + 1) / 2);
+        let py = y * 0.11 * t;
+        if (y < 0) py *= 0.55;
+        v.set(x * 0.25, py, z * 0.15 * (0.7 + 0.3 * t));
+      }),
+      new THREE.MeshPhysicalMaterial({ color: 0x8e3427, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, emissive: 0x000000 }),
+    );
+    liver.position.set(-0.1, 0.7, 0.05);
     this.scene.add(liver);
+
+    // Stomach and gut, faint, so the body feels full without getting in the way.
+    const gutMat = new THREE.MeshPhysicalMaterial({ color: 0xf0a58e, roughness: 0.5, transparent: true, opacity: 0.32, depthWrite: false });
+    const stomach = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.08, 0.8, 0.06), new THREE.Vector3(0.2, 0.7, 0.09), new THREE.Vector3(0.2, 0.58, 0.1), new THREE.Vector3(0.1, 0.52, 0.1), new THREE.Vector3(0.0, 0.56, 0.08)]), 32, 0.055, 14),
+      gutMat,
+    );
+    const gutPts = Array.from({ length: 22 }, (_, i) => new THREE.Vector3(Math.sin(i * 1.7) * 0.17, 0.5 - i * 0.008, 0.05 + Math.cos(i * 2.3) * 0.05));
+    const gut = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gutPts), 160, 0.032, 10), gutMat);
+    this.scene.add(stomach, gut);
 
     // A blood vessel from the lungs, via the heart, up to the brain.
     this.blood = new THREE.CatmullRomCurve3([
@@ -212,15 +312,18 @@ export class BodyView {
       new THREE.Vector3(0.1, 1.7, 0.05),
       new THREE.Vector3(0.04, 2.02, 0.03),
     ]);
-    const vessel = new THREE.Mesh(new THREE.TubeGeometry(this.blood, 40, 0.012, 6), new THREE.MeshStandardMaterial({ color: 0xc0283a, transparent: true, opacity: 0.55 }));
+    const vessel = new THREE.Mesh(new THREE.TubeGeometry(this.blood, 64, 0.013, 8), new THREE.MeshPhysicalMaterial({ color: 0xc0283a, roughness: 0.35, clearcoat: 0.5, transparent: true, opacity: 0.7 }));
     this.scene.add(vessel);
 
-    // The scan beam.
-    this.beam = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.6, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0x7cf3ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
-    );
-    this.beam.rotation.x = -Math.PI / 2.2;
+    // The scan beam: a bright ring of light with a soft glow inside.
+    this.beam = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.008, 8, 96), new THREE.MeshBasicMaterial({ color: 0x9ff8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    ring.rotation.x = Math.PI / 2;
+    ring.scale.set(1, 0.75, 1);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 64), new THREE.MeshBasicMaterial({ map: this.glowTex, color: 0x5fe6ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.scale.set(1, 0.75, 1);
+    this.beam.add(ring, disc);
     this.beam.visible = false;
     this.scene.add(this.beam);
 
@@ -231,11 +334,54 @@ export class BodyView {
         this.base.set(m, (m.material as THREE.MeshStandardMaterial).color.clone());
       }
     };
-    reg('brain', brain);
-    reg('mouth', throatMesh, lips);
+    reg('brain', brain, cerebellum, stem);
+    reg('mouth', throatMesh, lips, ...rings);
     reg('lungs', ...lungs, ...bronchiMesh);
-    reg('heart', this.heart);
+    reg('heart', this.heart, aorta, pulmonary);
     reg('liver', liver);
+  }
+
+  /** Bones, softly glowing: spine, ribs, breastbone, collarbones, hips, arms and legs. */
+  private buildSkeleton() {
+    const bone = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, emissive: 0x6fb6ee, emissiveIntensity: 0.45, roughness: 0.6, transparent: true, opacity: 0.5, depthWrite: false });
+    const add = (...m: THREE.Object3D[]) => this.scene.add(...m);
+    const tube = (pts: number[][], r: number) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 24, r, 6), bone);
+    const vert = new RoundedBoxGeometry(0.07, 0.045, 0.06, 2, 0.015);
+    for (let i = 0; i < 16; i++) {
+      const y = 0.46 + i * 0.083;
+      const v = new THREE.Mesh(vert, bone);
+      v.position.set(0, y, -0.16 + Math.sin(y * 2.4) * 0.025);
+      add(v);
+    }
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 7; i++) {
+        const y = 1.36 - i * 0.085;
+        const w = 0.3 - Math.abs(i - 2.5) * 0.018;
+        const pts = [[sx * 0.03, y, -0.15], [sx * w * 0.8, y - 0.01, -0.12], [sx * w, y - 0.04, 0.0], [sx * w * 0.75, y - 0.08, 0.14]];
+        if (i < 6) pts.push([sx * 0.05, y - 0.12, 0.21]);
+        add(tube(pts, 0.011));
+      }
+      add(tube([[sx * 0.03, 1.43, 0.17], [sx * 0.2, 1.46, 0.1], [sx * 0.36, 1.43, 0.0]], 0.012));
+      // Arm and leg bones, with joints.
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.72, 8), bone);
+      arm.position.set(sx * 0.47, 1.02, 0);
+      arm.rotation.z = sx * 0.12;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.024, 0.6, 8), bone);
+      leg.position.set(sx * 0.17, 0.33, 0);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), bone);
+      knee.position.set(sx * 0.17, 0.3, 0.01);
+      const hip = new THREE.Mesh(shaped(4, (v) => v.set(v.x * 0.12, v.y * 0.09, v.z * 0.03)), bone);
+      hip.position.set(sx * 0.16, 0.5, -0.04);
+      hip.rotation.y = sx * 0.5;
+      add(arm, leg, knee, hip);
+    }
+    const sternum = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.34, 0.025, 2, 0.01), bone);
+    sternum.position.set(0, 1.2, 0.215);
+    const pelvis = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 8, 32), bone);
+    pelvis.rotation.x = Math.PI / 2;
+    pelvis.scale.set(1.2, 0.75, 1);
+    pelvis.position.y = 0.43;
+    add(sternum, pelvis);
   }
 
   // ---------- state ----------
@@ -325,7 +471,19 @@ export class BodyView {
   }
 
   private addDot(curve: THREE.Curve<THREE.Vector3>, color: number, speed: number) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true }));
+    // A bright dot with a soft halo, so it reads as a glowing particle.
+    let mats = this.dotMats.get(color);
+    if (!mats) {
+      mats = {
+        core: new THREE.MeshBasicMaterial({ color, toneMapped: false }),
+        halo: new THREE.SpriteMaterial({ map: this.glowTex, color, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }),
+      };
+      this.dotMats.set(color, mats);
+    }
+    const m = new THREE.Mesh(this.dotGeo, mats.core);
+    const halo = new THREE.Sprite(mats.halo);
+    halo.scale.setScalar(0.11);
+    m.add(halo);
     this.scene.add(m);
     this.dots.push({ m, curve, t: 0, speed });
   }
@@ -380,7 +538,7 @@ export class BodyView {
     // The scan beam sweeps down; the skin above it disappears.
     if (this.scanning) {
       this.scanY -= dt * 1.9;
-      this.beam.position.set(0, this.scanY, 0.15);
+      this.beam.position.set(0, this.scanY, 0);
       this.clip.constant = this.scanY;
       if (this.scanY < -0.3) {
         this.scanning = false;
@@ -392,12 +550,12 @@ export class BodyView {
 
     // Heartbeat
     const beat = Math.pow(Math.max(0, Math.sin(this.time * Math.PI * 2 * this.heartRate)), 8);
-    this.heart.scale.set(1 + beat * 0.12, 1.15 + beat * 0.14, 0.9 + beat * 0.1);
+    this.heart.scale.set(1 + beat * 0.12, 1 + beat * 0.12, 1 + beat * 0.1);
     this.heartRate += ((this.sore.has('heart') ? 1.7 : 1.1) - this.heartRate) * dt * 0.15;
 
     // Lungs breathe; organs that are sore pulse red; taps flash.
     const breath = Math.sin(this.time * 1.6) * 0.04;
-    for (const l of this.organs.get('lungs')!.slice(0, 2)) l.scale.set(0.95 + breath, 1.7 + breath * 1.5, 0.8 + breath);
+    for (const l of this.organs.get('lungs')!.slice(0, 2)) l.scale.set(1 + breath, 1 + breath * 1.5, 1 + breath);
     const irritated = new THREE.Color(0xd64a68);
     const red = new THREE.Color(0xff2a2a);
     const pulse = Math.sin(this.time * 5) * 0.5 + 0.5;
@@ -470,6 +628,8 @@ export class BodyView {
     cancelAnimationFrame(this.raf);
     this.orbit.unbind();
     window.removeEventListener('resize', this.resize);
+    this.studio.dispose();
+    this.glowTex.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

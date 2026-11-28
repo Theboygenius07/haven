@@ -1,55 +1,55 @@
 // A 3D vape for the "What is Flavoured Air?" explainer. It turns slowly and
 // can be dragged round. It comes apart into its four parts (mouthpiece,
 // tank, heater coil, battery); tapping a part lifts it out and zooms in.
+// Styled like a glossy toy in a little photo studio, not a photo.
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Orbit } from './orbit';
+import { makeStudio, softDot, Studio } from './studio';
 
 export type VapePart = 'mouth' | 'tank' | 'coil' | 'battery';
 
-const PINK = 0xff7ac8;
-
-function rounded(w: number, h: number, d: number, r: number, mat: THREE.Material): THREE.Mesh {
-  const s = new THREE.Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + w - r, y);
-  s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r);
-  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h);
-  s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r);
-  s.quadraticCurveTo(x, y, x + r, y);
-  const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: r * 0.4, bevelThickness: r * 0.4, bevelSegments: 4, curveSegments: 10 });
-  geo.translate(0, 0, -d / 2);
+/** A rounded box, optionally narrower at the top (like a mouthpiece). */
+function block(w: number, h: number, d: number, r: number, mat: THREE.Material, topX = 1, topZ = 1): THREE.Mesh {
+  const geo = new RoundedBoxGeometry(w, h, d, 6, r);
+  if (topX !== 1 || topZ !== 1) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = (pos.getY(i) + h / 2) / h;
+      pos.setX(i, pos.getX(i) * (1 + (topX - 1) * t));
+      pos.setZ(i, pos.getZ(i) * (1 + (topZ - 1) * t));
+    }
+    geo.computeVertexNormals();
+  }
   return new THREE.Mesh(geo, mat);
 }
 
 function logoTexture(): THREE.Texture {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
+  c.width = 512;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#e65aa9';
-  ctx.fillRect(0, 0, 256, 128);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 64px "Lilita One", sans-serif';
+  ctx.font = 'bold 128px "Lilita One", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('VYBE', 128, 68);
+  ctx.fillText('VYBE', 256, 120);
+  ctx.font = 'bold 34px "Nunito", sans-serif';
+  ctx.globalAlpha = 0.8;
+  ctx.fillText('FLAVOURED AIR', 256, 200);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 
 /** Where each part sits when put together, and when taken apart. */
 const LAYOUT: Record<VapePart, { together: number; apart: number }> = {
-  mouth: { together: 1.32, apart: 2.3 },
-  tank: { together: 0.78, apart: 1.25 },
-  coil: { together: 0.34, apart: 0.2 },
-  battery: { together: -0.45, apart: -0.95 },
+  mouth: { together: 1.32, apart: 2.05 },
+  tank: { together: 0.78, apart: 1.18 },
+  coil: { together: 0.34, apart: 0.3 },
+  battery: { together: -0.45, apart: -0.78 },
 };
 
 export class VapeView {
@@ -57,26 +57,27 @@ export class VapeView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  private studio: Studio;
   private parts = new Map<VapePart, THREE.Group>();
   private glow!: THREE.MeshStandardMaterial;
-  private puffs: { m: THREE.Mesh; t: number; v: THREE.Vector3 }[] = [];
+  private led!: THREE.MeshStandardMaterial;
+  private shadow!: THREE.Mesh;
+  private vapour = softDot(0.9);
+  private puffs: { m: THREE.Sprite; t: number; v: THREE.Vector3 }[] = [];
   private active: VapePart | null = null;
   private apart = 0;
   private apartGoal = 0;
-  private orbit = new Orbit(0.5, 0.1);
+  private orbit = new Orbit(0.5, 0.12);
   private time = 0;
   private last = performance.now();
   private raf = 0;
-  private look = { y: 0.5, dist: 6.2 };
+  private look = { y: 0.45, dist: 6.2 };
 
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     host.appendChild(this.renderer.domElement);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a6c8, 1.5));
-    const key = new THREE.DirectionalLight(0xffffff, 2);
-    key.position.set(3, 5, 4);
-    this.scene.add(key);
+    this.studio = makeStudio(this.renderer, this.scene);
     this.build();
     this.bind();
     this.resize();
@@ -93,79 +94,115 @@ export class VapeView {
       this.scene.add(g);
       this.parts.set(id, g);
     };
+    const metal = new THREE.MeshStandardMaterial({ color: 0xc9ccd3, metalness: 1, roughness: 0.32 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe3b04b, metalness: 1, roughness: 0.25 });
 
-    // Mouthpiece
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2b2233, roughness: 0.4 });
-    const tip = rounded(0.42, 0.5, 0.22, 0.08, dark);
-    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.08), new THREE.MeshStandardMaterial({ color: 0x0f0b12 }));
-    slot.position.y = 0.27;
+    // Mouthpiece: glossy dark plastic, narrower at the top, with a slot.
+    const plastic = new THREE.MeshPhysicalMaterial({ color: 0x2c2433, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.18 });
+    const tip = block(0.5, 0.5, 0.28, 0.1, plastic, 0.66, 0.72);
+    const slot = block(0.2, 0.05, 0.07, 0.02, new THREE.MeshStandardMaterial({ color: 0x0c090e, roughness: 0.9 }));
+    slot.position.y = 0.245;
     add('mouth', tip, slot);
 
-    // Tank: see-through, with pink e-liquid and bubbles inside.
-    const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false });
-    const shell = rounded(0.86, 0.66, 0.4, 0.1, glass);
-    const liquid = rounded(0.72, 0.42, 0.28, 0.06, new THREE.MeshStandardMaterial({ color: PINK, transparent: true, opacity: 0.85, roughness: 0.2 }));
+    // Tank: clear glass with pink e-liquid, an air tube up the middle, and bubbles.
+    const glassBack = new THREE.MeshPhysicalMaterial({ color: 0xeef6ff, roughness: 0.05, transparent: true, opacity: 0.16, side: THREE.BackSide, depthWrite: false });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.24, envMapIntensity: 1.8, depthWrite: false });
+    const shellBack = block(0.88, 0.64, 0.42, 0.12, glassBack);
+    const shell = block(0.88, 0.64, 0.42, 0.12, glass);
+    shell.renderOrder = 2;
+    const liquid = block(0.76, 0.4, 0.3, 0.08, new THREE.MeshPhysicalMaterial({ color: 0xec3a98, roughness: 0.1, clearcoat: 1, emissive: 0xff2a8c, emissiveIntensity: 0.18, transparent: true, opacity: 0.92 }));
     liquid.position.y = -0.08;
+    liquid.renderOrder = 1;
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.6, 20), metal);
+    const bubbleMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 });
     const bubbles = [0, 1, 2, 3].map((i) => {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.03 + i * 0.006, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
-      b.position.set(-0.22 + i * 0.15, -0.15 + (i % 2) * 0.12, 0.1);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.026 + i * 0.006, 14, 10), bubbleMat);
+      b.position.set(-0.24 + i * 0.16, -0.15 + (i % 2) * 0.12, 0.1);
       b.userData.bubble = i;
+      b.renderOrder = 1;
       return b;
     });
-    add('tank', shell, liquid, ...bubbles);
+    add('tank', shellBack, chimney, liquid, ...bubbles, shell);
 
-    // Heater coil: a metal spring around a cotton wick, glowing when it heats.
+    // Heater coil: a copper spring round a cotton wick, on a metal base with contacts.
     const helix = new THREE.CatmullRomCurve3(
-      Array.from({ length: 121 }, (_, i) => {
-        const t = i / 120;
-        return new THREE.Vector3(Math.cos(t * Math.PI * 12) * 0.11, (t - 0.5) * 0.36, Math.sin(t * Math.PI * 12) * 0.11);
+      Array.from({ length: 161 }, (_, i) => {
+        const t = i / 160;
+        return new THREE.Vector3(Math.cos(t * Math.PI * 14) * 0.11, (t - 0.5) * 0.38, Math.sin(t * Math.PI * 14) * 0.11);
       }),
     );
-    this.glow = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.6, roughness: 0.3, emissive: 0xff6a00, emissiveIntensity: 0 });
-    const coil = new THREE.Mesh(new THREE.TubeGeometry(helix, 160, 0.018, 6), this.glow);
+    this.glow = new THREE.MeshStandardMaterial({ color: 0xd08a4e, metalness: 1, roughness: 0.26, emissive: 0xff5a00, emissiveIntensity: 0 });
+    const coil = new THREE.Mesh(new THREE.TubeGeometry(helix, 240, 0.017, 8), this.glow);
     coil.rotation.z = Math.PI / 2;
-    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.62, 12), new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 1 }));
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.64, 20), new THREE.MeshStandardMaterial({ color: 0xf6efe2, roughness: 1 }));
     wick.rotation.z = Math.PI / 2;
-    const base = rounded(0.86, 0.12, 0.4, 0.04, new THREE.MeshStandardMaterial({ color: 0x5a4d63, metalness: 0.3 }));
+    const base = block(0.86, 0.12, 0.4, 0.05, metal);
     base.position.y = -0.2;
-    add('coil', coil, wick, base);
+    const pins = [-0.14, 0.14].map((x) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 16), gold);
+      p.position.set(x, -0.28, 0);
+      return p;
+    });
+    add('coil', coil, wick, base, ...pins);
 
-    // Battery: the pink body with the VYBE logo and a light that glows on a puff.
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe65aa9, roughness: 0.35 });
-    const body = rounded(0.92, 1.0, 0.42, 0.16, bodyMat);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshBasicMaterial({ map: logoTexture() }));
-    logo.position.set(0, 0.12, 0.26);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7cf3ff, emissive: 0x7cf3ff, emissiveIntensity: 0.6 }));
-    led.position.set(0, -0.28, 0.25);
+    // Battery: the glossy pink body with a metal band, the VYBE logo, a light and a charging port.
+    const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xc8247c, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.1 });
+    const body = block(0.92, 1.0, 0.44, 0.17, bodyMat);
+    const band = block(0.95, 0.05, 0.47, 0.024, metal);
+    band.position.y = 0.36;
+    const logo = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.31),
+      new THREE.MeshStandardMaterial({ map: logoTexture(), transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 }),
+    );
+    logo.position.set(0, 0.1, 0.221);
+    this.led = new THREE.MeshStandardMaterial({ color: 0x7cf3ff, emissive: 0x5ce8ff, emissiveIntensity: 0.5, roughness: 0.2 });
+    const led = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.12, 6, 12), this.led);
+    led.rotation.z = Math.PI / 2;
+    led.position.set(0, -0.3, 0.22);
     led.name = 'led';
-    add('battery', body, logo, led);
+    const port = block(0.18, 0.03, 0.07, 0.014, new THREE.MeshStandardMaterial({ color: 0x15111a, roughness: 0.8 }));
+    port.position.y = -0.5;
+    add('battery', body, band, logo, led, port);
+
+    // A soft round shadow under the vape (no hard lines).
+    const shadowMat = new THREE.MeshBasicMaterial({ map: softDot(1), color: 0x1d2a20, transparent: true, opacity: 0.32, depthWrite: false });
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), shadowMat);
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.scene.add(this.shadow);
   }
 
   /** Take it apart (true) or put it back together. */
   setApart(on: boolean) {
     this.apartGoal = on ? 1 : 0;
     if (!on) this.setActive(null);
+    else this.frame();
   }
 
   /** Highlight a part and zoom to it, or zoom back out with null. */
   setActive(p: VapePart | null) {
     this.active = p;
-    if (p) {
-      this.apartGoal = 1;
-      this.look = { y: LAYOUT[p].apart, dist: 3.4 };
-    } else this.look = { y: 0.5, dist: 6.2 };
+    if (p) this.apartGoal = 1;
+    this.frame();
     if (p === 'coil' || p === 'mouth') this.puff();
+  }
+
+  /** Where the camera looks: the active part, or the whole vape (further back when it's apart). */
+  private frame() {
+    if (this.active) this.look = { y: LAYOUT[this.active].apart, dist: 3.4 };
+    else this.look = this.apartGoal ? { y: 0.62, dist: 7.6 } : { y: 0.45, dist: 6.2 };
   }
 
   /** A puff: the coil glows, the light comes on, and vapour rises. */
   puff() {
-    this.glow.emissiveIntensity = 2.2;
-    for (let i = 0; i < 10; i++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.09 + Math.random() * 0.08, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe3f2, transparent: true, opacity: 0.8, depthWrite: false }));
-      const top = this.parts.get('mouth')!.position.y + 0.3;
-      m.position.set((Math.random() - 0.5) * 0.1, top, (Math.random() - 0.5) * 0.1);
+    this.glow.emissiveIntensity = 2.6;
+    this.led.emissiveIntensity = 3.2;
+    const top = this.parts.get('mouth')!.position.y + 0.28;
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.vapour, color: 0xe4bfd6, transparent: true, opacity: 0, depthWrite: false }));
+      m.position.set((Math.random() - 0.5) * 0.08, top, (Math.random() - 0.5) * 0.08);
+      m.scale.setScalar(0.3 + Math.random() * 0.16);
       this.scene.add(m);
-      this.puffs.push({ m, t: -i * 0.06, v: new THREE.Vector3((Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.4, (Math.random() - 0.5) * 0.25) });
+      this.puffs.push({ m, t: -i * 0.05, v: new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.75 + Math.random() * 0.45, (Math.random() - 0.5) * 0.3) });
     }
   }
 
@@ -189,7 +226,7 @@ export class VapeView {
     this.camera.updateProjectionMatrix();
   };
 
-  private camY = 0.5;
+  private camY = 0.45;
   private camDist = 6.2;
 
   private loop = () => {
@@ -214,16 +251,21 @@ export class VapeView {
         if (o.userData.bubble !== undefined) o.position.y = -0.15 + ((this.time * 0.2 + o.userData.bubble * 0.25) % 0.35);
       });
     }
+    this.shadow.position.y = this.parts.get('battery')!.position.y - 0.53;
     this.glow.emissiveIntensity = Math.max(0, this.glow.emissiveIntensity - dt * 1.2);
+    this.led.emissiveIntensity = Math.max(0.5, this.led.emissiveIntensity - dt * 2);
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i];
       p.t += dt;
       if (p.t < 0) continue;
       p.m.position.addScaledVector(p.v, dt);
-      p.m.scale.multiplyScalar(1 + dt * 0.9);
-      (p.m.material as THREE.MeshStandardMaterial).opacity = Math.max(0, 0.8 - p.t * 0.45);
-      if (p.t > 1.8) {
+      p.v.multiplyScalar(1 - dt * 0.6);
+      p.m.scale.multiplyScalar(1 + dt * 1.1);
+      // Fade in quickly, then drift away and fade out.
+      p.m.material.opacity = Math.min(0.85, p.t * 6) * Math.max(0, 1 - p.t / 2);
+      if (p.t > 2) {
         this.scene.remove(p.m);
+        p.m.material.dispose();
         this.puffs.splice(i, 1);
       }
     }
@@ -234,6 +276,8 @@ export class VapeView {
     cancelAnimationFrame(this.raf);
     this.orbit.unbind();
     window.removeEventListener('resize', this.resize);
+    this.studio.dispose();
+    this.vapour.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
