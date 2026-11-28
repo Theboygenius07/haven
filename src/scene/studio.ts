@@ -9,11 +9,17 @@ export interface Studio {
   dispose(): void;
 }
 
+/**
+ * Light a scene like a product photo. `exposure` sets overall brightness,
+ * `env` scales the soft fill light and `rim` the back light that outlines
+ * the model. Call dispose() when the view closes.
+ */
 export function makeStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, opts: { exposure?: number; env?: number; rim?: number } = {}): Studio {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = opts.exposure ?? 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+  // A blurred virtual room for glossy and metal surfaces to reflect.
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment(renderer);
   const env = pmrem.fromScene(room, 0.04).texture;

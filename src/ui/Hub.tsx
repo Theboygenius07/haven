@@ -28,6 +28,7 @@ const CARDS: { id: HubChoice; title: string; text: string; tone: 'vybe' | 'green
   { id: 'inspect', title: 'Spot the illegal vape', text: 'Check vapes against UK rules.', tone: 'vybe', place: 'stall', icon: 'search' },
 ];
 
+/** The pause menu. `presenter` adds the story jumps for demos. */
 export function Hub({ game, presenter, onPick, onJump, onClose }: { game: Game; presenter: boolean; onPick: (c: HubChoice) => void; onJump: (j: DemoJump) => void; onClose: () => void }) {
   const s = useGame(game);
   return (

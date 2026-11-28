@@ -1,5 +1,5 @@
-// A 3D vape for the "What is Flavoured Air?" explainer. It turns slowly and
-// can be dragged round. It comes apart into its four parts (mouthpiece,
+// A 3D vape for the "What is Flavoured Air?" explainer. It turns slowly on
+// its own; drag it any way to turn it yourself, and pinch or scroll to zoom. It comes apart into its four parts (mouthpiece,
 // tank, heater coil, battery); tapping a part lifts it out and zooms in.
 // Styled like a glossy toy in a little photo studio, not a photo.
 
@@ -25,6 +25,7 @@ function block(w: number, h: number, d: number, r: number, mat: THREE.Material, 
   return new THREE.Mesh(geo, mat);
 }
 
+/** The VYBE logo, drawn on a canvas so there is no image file to load. */
 function logoTexture(): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -52,6 +53,7 @@ const LAYOUT: Record<VapePart, { together: number; apart: number }> = {
   battery: { together: -0.45, apart: -0.78 },
 };
 
+/** The vape explainer. Mount it in an element, and call dispose() when it closes. */
 export class VapeView {
   onPart: (p: VapePart) => void = () => {};
   private renderer: THREE.WebGLRenderer;
@@ -85,6 +87,7 @@ export class VapeView {
     this.loop();
   }
 
+  /** Make the four parts. Every mesh carries userData.part, so a tap knows which part it hit. */
   private build() {
     const add = (id: VapePart, ...meshes: THREE.Object3D[]) => {
       const g = new THREE.Group();
@@ -206,10 +209,12 @@ export class VapeView {
     }
   }
 
+  /** Drag to turn, pinch or scroll to zoom, tap to pick a part (see orbit.ts). */
   private bind() {
     this.orbit.bind(this.renderer.domElement, (x, y) => this.pick(x, y));
   }
 
+  /** Pick the part under a screen point, if there is one. */
   private pick(cx: number, cy: number) {
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
@@ -229,6 +234,7 @@ export class VapeView {
   private camY = 0.45;
   private camDist = 6.2;
 
+  /** Every frame: ease the camera and the parts towards where they're going, then draw. */
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();

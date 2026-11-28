@@ -83,6 +83,7 @@ const FOCUS: Record<Organ, { y: number; dist: number }> = {
   liver: { y: 0.72, dist: 1.8 },
 };
 
+/** The X-ray body. Mount it in an element, and call dispose() when it closes. */
 export class BodyView {
   onOrgan: (o: Organ) => void = () => {};
   private renderer: THREE.WebGLRenderer;
@@ -136,6 +137,10 @@ export class BodyView {
   }
 
   // ---------- model ----------
+  /**
+   * Make the skin, skeleton and organs, and the paths a cloud follows (airways
+   * and blood). Organ meshes carry userData.organ so a tap knows what it hit.
+   */
   private build() {
     // The patient as you first see them: a normal person, scaled up.
     const skin = makePerson({ shirt: 0x3d7dd8, seed: 9 });
@@ -398,6 +403,7 @@ export class BodyView {
       this.receptors.add(m);
     }
   }
+  /** How irritated the mouth and airways look, from 0 to 1 (they turn redder). */
   setIrritation(v: number) {
     this.irritation = v;
   }
@@ -470,6 +476,7 @@ export class BodyView {
     });
   }
 
+  /** Send one glowing dot along a path: vapour down the airways, or nicotine in the blood. */
   private addDot(curve: THREE.Curve<THREE.Vector3>, color: number, speed: number) {
     // A bright dot with a soft halo, so it reads as a glowing particle.
     let mats = this.dotMats.get(color);
@@ -488,6 +495,7 @@ export class BodyView {
     this.dots.push({ m, curve, t: 0, speed });
   }
 
+  /** A spark from the reward centre when nicotine reaches it. */
   private sparkle() {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.02), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true }));
     m.position.copy(this.reward.position);
@@ -498,11 +506,13 @@ export class BodyView {
   }
 
   // ---------- input ----------
+  /** Drag to turn, pinch or scroll to zoom, tap to pick an organ (see orbit.ts). */
   private bind() {
     const el = this.renderer.domElement;
     this.orbit.bind(el, (x, y) => this.pick(x, y));
   }
 
+  /** Pick the organ under a screen point. Only works once the X-ray has run. */
   private pick(cx: number, cy: number) {
     if (!this.xray) return;
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -523,6 +533,7 @@ export class BodyView {
   };
 
   // ---------- loop ----------
+  /** Every frame: the scan, heartbeat, breathing, glows and moving dots, then draw. */
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();

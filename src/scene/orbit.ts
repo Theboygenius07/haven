@@ -7,6 +7,7 @@ import type * as THREE from 'three';
 const TILT = 1.25; // how far up or down you can tilt, in radians
 const ZOOM: [number, number] = [0.45, 1.6];
 
+/** How one model is turned, tilted and zoomed, and the pointer handling that changes it. */
 export class Orbit {
   zoom = 1;
   private pointers = new Map<number, { x: number; y: number }>();
@@ -30,6 +31,7 @@ export class Orbit {
     return !this.dragging && performance.now() - this.touched > 3000;
   }
 
+  /** Listen for drags, pinches and the scroll wheel. A press that barely moves (under 6 px) is a tap. */
   bind(el: HTMLElement, onTap: (x: number, y: number) => void) {
     this.el = el;
     this.onTap = onTap;
@@ -59,6 +61,7 @@ export class Orbit {
     camera.lookAt(0, y, 0);
   }
 
+  /** Remember where a drag or pinch starts, so movement is measured from there. */
   private reset() {
     const pts = [...this.pointers.values()];
     const [a, b] = pts;
@@ -73,6 +76,7 @@ export class Orbit {
     };
   }
 
+  // One finger (or the mouse) turns the model; two fingers pinch to zoom.
   private down = (e: PointerEvent) => {
     this.el?.setPointerCapture(e.pointerId);
     if (!this.pointers.size) this.start.moved = 0;
