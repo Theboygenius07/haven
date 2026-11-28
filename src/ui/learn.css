@@ -1,18 +1,27 @@
-/* The Learn and practise menu, and the body explorer. */
-.hub { width: min(760px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 16px); padding: var(--s5, 20px); display: grid; gap: var(--s4, 16px); }
-.hub-head { display: flex; align-items: center; gap: var(--s3, 12px); }
-.hub-head h2 { margin: 0; flex: 1; font-size: 28px; }
-.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3, 12px); }
-.hub-card { border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-md, 12px); padding: var(--s4, 16px); display: grid; gap: 6px; justify-items: start; text-align: left; cursor: pointer; color: var(--ink); }
-.hub-card:hover { border-color: var(--primary); }
-.hub-card .hub-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
-.hub-card b { font-family: var(--display, 'Lilita One'), sans-serif; font-weight: 400; font-size: 19px; }
-.hub-card span { font-size: 14px; font-weight: 700; color: var(--ink-2); line-height: 1.35; }
+/* The presenter menu (Pause in presenter mode) and the body explorer. */
+.hub { width: min(720px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-modal); padding: var(--s6); display: grid; gap: var(--s6); }
+.hub-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+.hub-top h2 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: var(--t-3xl); line-height: 1; color: var(--ink); }
+.hub-sec { display: grid; gap: var(--s3); }
+.hub-sec h3 { margin: 0; font-size: var(--t-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.hub-card, .hub-jump { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 72px; padding: var(--s3) var(--s4); border: 0; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: background 0.12s, transform 0.12s; }
+.hub-card:hover, .hub-jump:hover { background: var(--primary-soft); }
+.hub-card:active, .hub-jump:active { transform: scale(0.98); }
+.hub-icon { flex: none; width: 44px; height: 44px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--surface); color: var(--primary); }
+.hub-copy { display: grid; gap: 2px; min-width: 0; }
+.hub-copy b { font-family: var(--display); font-weight: 400; font-size: var(--t-lg); line-height: 1.15; }
+.hub-copy span { font-size: var(--t-sm); font-weight: 700; color: var(--ink-2); line-height: 1.3; }
+.hub-jumps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s2); }
+.hub-jump { min-height: 60px; }
+.hub-n { flex: none; width: 32px; height: 32px; border-radius: var(--r-round); display: grid; place-items: center; background: var(--primary); color: var(--surface); font-family: var(--display); font-size: var(--t-md); }
+@media (max-width: 560px) { .hub { padding: var(--s4); gap: var(--s5); } .hub-grid { grid-template-columns: 1fr; } }
 .explorer { width: min(980px, 100%); max-height: calc(100vh - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg, 16px); padding: var(--s4, 16px); display: grid; gap: var(--s3, 12px); }
 .explorer-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s3, 12px); }
 .explorer-canvas { position: relative; min-height: 440px; border-radius: var(--r-md, 12px); background: var(--night, #1f2b3a); overflow: hidden; }
-.explorer-canvas > div { position: absolute; inset: 0; }
+.explorer-gl { position: absolute; inset: 0; }
+.explorer-head { display: flex; align-items: center; gap: var(--s3); }
+.explorer-head h2 { margin: 0; flex: 1; font-family: var(--display); font-weight: 400; font-size: var(--t-2xl); }
 .explorer-side { display: grid; gap: var(--s3, 12px); align-content: start; }
 .explorer-caption { position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--surface); border-radius: var(--r-md, 12px); padding: 10px 14px; font-weight: 800; }
 @media (max-width: 760px) { .explorer-body { grid-template-columns: 1fr; } .explorer-canvas { min-height: 320px; } }
-.hub-jumps { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); }

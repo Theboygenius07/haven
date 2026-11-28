@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Organ } from '../game/clinic';
 import { addFace } from './thumbs';
 import { makePerson } from './people';
+import { Orbit } from './orbit';
 
 const PINK = 0xff7ac8;
 
@@ -66,8 +67,7 @@ export class BodyView {
   private blood!: THREE.CatmullRomCurve3;
   private raf = 0;
   private last = performance.now();
-  private yaw = 0.15;
-  private drag: { x: number; yaw: number; moved: number } | null = null;
+  private orbit = new Orbit(0.15, 0.05);
   private heartRate = 1;
   private irritation = 0;
   private time = 0;
@@ -342,20 +342,7 @@ export class BodyView {
   // ---------- input ----------
   private bind() {
     const el = this.renderer.domElement;
-    el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, yaw: this.yaw, moved: 0 };
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (!this.drag) return;
-      const dx = e.clientX - this.drag.x;
-      this.drag.moved = Math.max(this.drag.moved, Math.abs(dx));
-      this.yaw = this.drag.yaw + dx * 0.01;
-    });
-    el.addEventListener('pointerup', (e) => {
-      if (this.drag && this.drag.moved < 6) this.pick(e.clientX, e.clientY);
-      this.drag = null;
-    });
+    this.orbit.bind(el, (x, y) => this.pick(x, y));
   }
 
   private pick(cx: number, cy: number) {
@@ -384,12 +371,11 @@ export class BodyView {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.time += dt;
-    if (!this.drag) this.yaw += Math.sin(this.time * 0.4) * 0.0015;
+    if (this.orbit.resting) this.orbit.yaw += Math.sin(this.time * 0.4) * 0.0015;
     const k = Math.min(1, dt * 3);
     this.look.y += (this.lookGoal.y - this.look.y) * k;
     this.look.dist += (this.lookGoal.dist - this.look.dist) * k;
-    this.camera.position.set(Math.sin(this.yaw) * this.look.dist, this.look.y + 0.12, Math.cos(this.yaw) * this.look.dist);
-    this.camera.lookAt(0, this.look.y, 0);
+    this.orbit.place(this.camera, this.look.y, this.look.dist, 0.12);
 
     // The scan beam sweeps down; the skin above it disappears.
     if (this.scanning) {
@@ -482,6 +468,7 @@ export class BodyView {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.orbit.unbind();
     window.removeEventListener('resize', this.resize);
     this.renderer.dispose();
     this.renderer.forceContextLoss();

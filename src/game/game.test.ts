@@ -196,6 +196,29 @@ describe('presenter shortcuts', () => {
     for (let i = 0; i < 40 && g.state.phase === 'build'; i++) g.tick(0.1);
     expect(g.state.phase).toBe('offer');
   });
+
+  it('demo jumps work from the paused menu', () => {
+    const g = new Game();
+    g.start();
+    g.state.paused = true;
+    g.demoJump('hospital');
+    expect(g.state.phase).toBe('play');
+    expect(g.state.paused).toBe(false);
+    expect(g.waiting().length).toBeGreaterThan(0);
+    expect(g.state.meet).toBeNull();
+
+    const b = new Game();
+    b.start();
+    b.state.paused = true;
+    b.demoJump('battle');
+    expect(b.state.battle).not.toBeNull();
+
+    const o = new Game();
+    o.start();
+    o.state.paused = true;
+    o.demoJump('offer');
+    expect(o.state.phase).toBe('offer');
+  });
 });
 
 describe('the ward', () => {

@@ -3,6 +3,7 @@
 // tank, heater coil, battery); tapping a part lifts it out and zooms in.
 
 import * as THREE from 'three';
+import { Orbit } from './orbit';
 
 export type VapePart = 'mouth' | 'tank' | 'coil' | 'battery';
 
@@ -62,8 +63,7 @@ export class VapeView {
   private active: VapePart | null = null;
   private apart = 0;
   private apartGoal = 0;
-  private yaw = 0.5;
-  private drag: { x: number; yaw: number; moved: number } | null = null;
+  private orbit = new Orbit(0.5, 0.1);
   private time = 0;
   private last = performance.now();
   private raf = 0;
@@ -73,7 +73,6 @@ export class VapeView {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     host.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.touchAction = 'none';
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a6c8, 1.5));
     const key = new THREE.DirectionalLight(0xffffff, 2);
     key.position.set(3, 5, 4);
@@ -145,6 +144,7 @@ export class VapeView {
   /** Take it apart (true) or put it back together. */
   setApart(on: boolean) {
     this.apartGoal = on ? 1 : 0;
+    if (!on) this.setActive(null);
   }
 
   /** Highlight a part and zoom to it, or zoom back out with null. */
@@ -170,21 +170,7 @@ export class VapeView {
   }
 
   private bind() {
-    const el = this.renderer.domElement;
-    el.addEventListener('pointerdown', (e) => {
-      el.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, yaw: this.yaw, moved: 0 };
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (!this.drag) return;
-      const dx = e.clientX - this.drag.x;
-      this.drag.moved = Math.max(this.drag.moved, Math.abs(dx));
-      this.yaw = this.drag.yaw + dx * 0.012;
-    });
-    el.addEventListener('pointerup', (e) => {
-      if (this.drag && this.drag.moved < 6) this.pick(e.clientX, e.clientY);
-      this.drag = null;
-    });
+    this.orbit.bind(this.renderer.domElement, (x, y) => this.pick(x, y));
   }
 
   private pick(cx: number, cy: number) {
@@ -212,12 +198,11 @@ export class VapeView {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.time += dt;
-    if (!this.drag) this.yaw += dt * 0.35;
+    if (this.orbit.resting) this.orbit.yaw += dt * 0.35;
     const k = Math.min(1, dt * 3);
     this.camY += (this.look.y - this.camY) * k;
     this.camDist += (this.look.dist - this.camDist) * k;
-    this.camera.position.set(Math.sin(this.yaw) * this.camDist, this.camY + 0.6, Math.cos(this.yaw) * this.camDist);
-    this.camera.lookAt(0, this.camY, 0);
+    this.orbit.place(this.camera, this.camY, this.camDist);
 
     this.apart += (this.apartGoal - this.apart) * k;
     for (const [id, g] of this.parts) {
@@ -247,6 +232,7 @@ export class VapeView {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.orbit.unbind();
     window.removeEventListener('resize', this.resize);
     this.renderer.dispose();
     this.renderer.forceContextLoss();

@@ -94,7 +94,7 @@ export function VapeCard({ onDone, onClose }: { onDone: () => void; onClose?: ()
       </div>
       <p className="real vc-real"><Real /> {VAPE.realName}</p>
       <div className="vc-body">
-        <Vape3D active={active as VapePart | null} onPart={pick} />
+        <Vape3D active={active as VapePart | null} onPart={pick} onReset={() => setActive(null)} />
         <div className="vc-side">
           {!all && (
             <p className="ask">
@@ -133,9 +133,10 @@ export function VapeCard({ onDone, onClose }: { onDone: () => void; onClose?: ()
 }
 
 /** The 3D vape: turn it, tap a part to take it apart and zoom in. */
-function Vape3D({ active, onPart }: { active: VapePart | null; onPart: (id: string) => void }) {
+function Vape3D({ active, onPart, onReset }: { active: VapePart | null; onPart: (id: string) => void; onReset: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<VapeView | null>(null);
+  const [apart, setApart] = useState(false);
   useEffect(() => {
     if (!host.current) return;
     const v = new VapeView(host.current);
@@ -147,20 +148,29 @@ function Vape3D({ active, onPart }: { active: VapePart | null; onPart: (id: stri
   });
   useEffect(() => {
     view.current?.setActive(active);
+    if (active) setApart(true);
   }, [active]);
+  const toggle = () => {
+    const next = !apart;
+    setApart(next);
+    if (!next) onReset();
+    view.current?.setApart(next);
+  };
   return (
     <div className="vape-3d">
       <div className="vape-3d-canvas" ref={host} />
       <div className="vape-3d-actions">
-        <button type="button" className="btn small" onClick={() => view.current?.setApart(true)}>
-          Take apart
+        <button type="button" className="btn small" onClick={toggle}>
+          {apart ? 'Put back together' : 'Take apart'}
         </button>
         <button type="button" className="btn small" onClick={() => view.current?.puff()}>
           Puff
         </button>
-        <button type="button" className="btn small" onClick={() => view.current?.setActive(null)}>
-          Zoom out
-        </button>
+        {active && (
+          <button type="button" className="btn small" onClick={onReset}>
+            Zoom out
+          </button>
+        )}
       </div>
     </div>
   );

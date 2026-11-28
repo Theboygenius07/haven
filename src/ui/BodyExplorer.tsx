@@ -46,7 +46,7 @@ export function BodyExplorer({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-wrap">
       <div className="explorer" role="dialog" aria-label="Vaping and your body">
-        <div className="hub-head">
+        <div className="explorer-head">
           <h2>Vaping and your body</h2>
           {canSpeak() && (
             <button className="icon-btn small" onClick={() => speak(focus ? `${ORGANS[focus].label}. ${ORGANS[focus].info}` : step >= 0 ? DOSE_STEPS[step] : 'Tap a part of the body to learn what vaping does there.')} aria-label="Read aloud">
@@ -59,7 +59,7 @@ export function BodyExplorer({ onClose }: { onClose: () => void }) {
         </div>
         <div className="explorer-body">
           <div className="explorer-canvas">
-            <div ref={host} />
+            <div className="explorer-gl" ref={host} />
             {step >= 0 && <div className="explorer-caption">{DOSE_STEPS[step]}</div>}
           </div>
           <div className="explorer-side">

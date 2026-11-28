@@ -13,7 +13,7 @@ import { Title } from './ui/Title';
 import { hush, speak } from './ui/speech';
 import { useGame } from './ui/useGame';
 import { renderPortraits, renderThumbs } from './scene/thumbs';
-import { audioContext, sfx, unlockAudio } from './ui/sound';
+import { audioContext, readSetting, saveSetting, sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
 import { Boosts, Shop } from './ui/Shop';
@@ -55,6 +55,9 @@ export default function App() {
   const [audioReady, setAudioReady] = useState(false);
   const [setup, setSetup] = useState<Mode | null>(null);
   const [hub, setHub] = useState(false);
+  // Presenter mode (open the game with ?demo, or press Shift+D) adds the
+  // presenter menu to Pause: the learning moments and the story jumps.
+  const [presenter, setPresenter] = useState(() => new URLSearchParams(location.search).has('demo') || readSetting('presenter') === 'on');
   const [learn, setLearn] = useState<HubChoice | null>(null);
   const lastSuper = useRef(0);
   selectPlot = setSel;
@@ -171,6 +174,11 @@ export default function App() {
       if (e.key === 'Escape') setSel(null);
       // Presenter shortcuts: Shift+T skips the tutorial, ] jumps ahead 6 hours.
       if (e.key === 'T' && e.shiftKey) game.skipTutorial();
+      if (e.key === 'D' && e.shiftKey)
+        setPresenter((on) => {
+          saveSetting('presenter', on ? 'off' : 'on');
+          return !on;
+        });
       if (e.key === ']') game.fastForward(6);
       if (e.key === ' ' && (s.phase === 'build' || s.phase === 'play')) {
         e.preventDefault();
@@ -233,8 +241,20 @@ export default function App() {
       }}
       onJump={(j) => {
         setHub(false);
+        setLearn(null);
+        setExam(null);
+        setCheck(null);
+        setShop(false);
+        setReport(false);
+        setDrill(false);
+        setInspect(false);
         game.demoJump(j);
-        if (j === 'hospital') setSel('healer');
+        // After the phase change has settled (it closes panels and moves the camera).
+        if (j === 'hospital')
+          window.setTimeout(() => {
+            focus('healer');
+            setSel('healer');
+          }, 150);
       }}
     />
   ) : s.meet ? (
@@ -285,7 +305,7 @@ export default function App() {
           <Chatter game={game} world={world} />
           <Hud
             game={game}
-            onMenu={openHub}
+            onMenu={presenter ? openHub : undefined}
             readAloud={readAloud}
             onReadAloud={() => {
               if (readAloud) hush();

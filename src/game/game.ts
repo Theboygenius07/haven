@@ -645,17 +645,23 @@ export class Game {
    */
   demoJump(to: 'offer' | 'hooked' | 'hospital' | 'battle' | 'end') {
     const s = this.state;
+    // The presenter menu pauses the game, and the clock only runs unpaused.
+    s.paused = false;
+    s.meet = null;
+    s.report = null;
     const toOffer = () => {
       if (s.phase === 'build') this.skipTutorial();
-      if (s.phase === 'build' && s.shipAt !== null) s.shipAt = 0.01;
-      if (s.phase === 'build') this.tick(0.05);
+      for (let i = 0; i < 200 && s.phase === 'build'; i++) {
+        if (s.shipAt !== null) s.shipAt = Math.min(s.shipAt, 0.01);
+        this.tick(0.1);
+      }
     };
     const toHooked = (choice: 'accept' | 'decline') => {
       toOffer();
       if (this.state.phase === 'offer') this.decide(choice);
       this.state.coins = Math.max(this.state.coins, 800);
       for (const p of ['house2', 'house3', 'healer', 'barracks', 'tower2']) if (!this.state.buildings[p]) this.build(p);
-      if (this.state.dep.closedAtH === null && this.state.signs.more === null) this.fastForward(60);
+      if (this.state.dep.closedAtH === null && this.state.signs.more === null) this.fastForward(60, true);
       this.state.coins = Math.max(this.state.coins, 800);
     };
     if (to === 'offer') {
@@ -665,15 +671,15 @@ export class Game {
     else if (to === 'hospital') {
       toHooked('accept');
       const c = this.state.clinic;
-      if (!this.waiting().length) {
+      for (let i = 0; i < 6 && !this.waiting().length; i++) {
         c.nextIn = 0;
-        this.fastForward(2);
+        this.fastForward(1, true);
       }
     } else if (to === 'battle') {
       if (!this.state.dep.active) toHooked('decline');
       for (const k of ['spear', 'spear', 'archer', 'archer', 'rider'] as Troop[]) this.train(k);
       this.state.dep.attackAt = this.state.hour + 0.05;
-      this.fastForward(0.2);
+      this.fastForward(0.2, true);
     } else {
       toHooked('accept');
       this.closeSupply();
@@ -684,13 +690,17 @@ export class Game {
     this.changed();
   }
 
-  /** Jump ahead a few game hours (answers restocks with yes). */
-  fastForward(hours: number) {
+  /** Jump ahead a few game hours (answers restocks with yes; `skip` also closes battle cards). */
+  fastForward(hours: number, skip = false) {
     const s = this.state;
     if (s.phase !== 'play') return;
     const steps = Math.round((hours * TUNE.hourSeconds) / 0.1);
     for (let i = 0; i < steps && !s.ending; i++) {
       if (s.dep.pending) this.answerRestock(s.coins >= s.dep.pending.price);
+      if (skip) {
+        s.meet = null;
+        s.report = null;
+      }
       this.tick(0.1 / s.speed);
     }
     this.changed();

@@ -1,5 +1,5 @@
-// Learn and practise: open from Pause or by tapping your crest. Every
-// learning moment in the game, any time you want it.
+// The presenter menu: opens from Pause (or the crest) in presenter mode.
+// Every learning moment on demand, and jumps to any point in the story.
 
 import type { Game } from '../game/game';
 import { Icon, IconName } from './icons';
@@ -9,52 +9,69 @@ import './learn.css';
 export type HubChoice = 'vape' | 'body' | 'drill' | 'inspect';
 export type DemoJump = 'offer' | 'hooked' | 'hospital' | 'battle' | 'end';
 
-const JUMPS: { id: DemoJump; label: string }[] = [
-  { id: 'offer', label: 'VYBE arrives' },
-  { id: 'hooked', label: 'Hooked kingdom' },
-  { id: 'hospital', label: 'Hospital' },
-  { id: 'battle', label: 'Battle' },
-  { id: 'end', label: 'The ending' },
+const JUMPS: { id: DemoJump; label: string; text: string }[] = [
+  { id: 'offer', label: 'VYBE arrives', text: 'Velvet offers Flavoured Air' },
+  { id: 'hooked', label: 'Hooked kingdom', text: 'Two days after saying yes' },
+  { id: 'hospital', label: 'Healer’s House', text: 'A patient is waiting' },
+  { id: 'battle', label: 'Battle', text: 'The Cloud Legion attacks' },
+  { id: 'end', label: 'The ending', text: 'The Chronicle and results' },
 ];
 
 const CARDS: { id: HubChoice; icon: IconName; title: string; text: string }[] = [
-  { id: 'vape', icon: 'cloud', title: "What's in a vape?", text: 'Spin a 3D vape, take it apart and see what each part does.' },
-  { id: 'body', icon: 'heart', title: 'Vaping and your body', text: 'X-ray a body, zoom into each organ, follow one cloud to the brain.' },
-  { id: 'drill', icon: 'speech', title: 'Practise saying no', text: 'Real situations. Pick what you would say.' },
-  { id: 'inspect', icon: 'search', title: 'Spot the illegal vape', text: 'Check vapes against the UK rules.' },
+  { id: 'vape', icon: 'cloud', title: 'What’s in a vape?', text: 'Turn it, take it apart, puff it.' },
+  { id: 'body', icon: 'heart', title: 'Vaping and your body', text: 'X-ray, organs, one cloud to the brain.' },
+  { id: 'drill', icon: 'speech', title: 'Practise saying no', text: 'Real situations, real answers.' },
+  { id: 'inspect', icon: 'search', title: 'Spot the illegal vape', text: 'Check them against UK rules.' },
 ];
 
 export function Hub({ game, onPick, onJump, onClose }: { game: Game; onPick: (c: HubChoice) => void; onJump: (j: DemoJump) => void; onClose: () => void }) {
   useGame(game);
   return (
     <div className="modal-wrap">
-      <div className="hub" role="dialog" aria-label="Learn and practise">
-        <div className="hub-head">
-          <h2>Paused</h2>
-          <button className="btn primary" onClick={onClose}>
-            <Icon name="play" size={18} /> Resume
+      <div className="hub" role="dialog" aria-label="Presenter menu">
+        <header className="hub-top">
+          <div>
+            <div className="who">Presenter</div>
+            <h2>Paused</h2>
+          </div>
+          <button className="btn primary big" onClick={onClose}>
+            <Icon name="play" size={18} /> Back to the game
           </button>
-        </div>
-        <p className="ask">Learn and practise</p>
-        <div className="hub-grid">
-          {CARDS.map((c) => (
-            <button key={c.id} className="hub-card" onClick={() => onPick(c.id)}>
-              <span className="hub-icon">
-                <Icon name={c.icon} size={28} />
-              </span>
-              <b>{c.title}</b>
-              <span>{c.text}</span>
-            </button>
-          ))}
-        </div>
-        <p className="ask">Demo: jump to</p>
-        <div className="hub-jumps">
-          {JUMPS.map((j, i) => (
-            <button key={j.id} className="btn" onClick={() => onJump(j.id)}>
-              {i + 1}. {j.label}
-            </button>
-          ))}
-        </div>
+        </header>
+
+        <section className="hub-sec" aria-label="Learn and practise">
+          <h3>Learn and practise</h3>
+          <div className="hub-grid">
+            {CARDS.map((c) => (
+              <button key={c.id} className="hub-card" onClick={() => onPick(c.id)}>
+                <span className="hub-icon">
+                  <Icon name={c.icon} size={24} />
+                </span>
+                <span className="hub-copy">
+                  <b>{c.title}</b>
+                  <span>{c.text}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="hub-sec" aria-label="Jump to a moment">
+          <h3>Jump to a moment</h3>
+          <ol className="hub-jumps">
+            {JUMPS.map((j, i) => (
+              <li key={j.id}>
+                <button className="hub-jump" onClick={() => onJump(j.id)}>
+                  <span className="hub-n">{i + 1}</span>
+                  <span className="hub-copy">
+                    <b>{j.label}</b>
+                    <span>{j.text}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   );
