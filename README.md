@@ -99,10 +99,9 @@ Every health claim is in `src/game/content.ts` and `src/game/clinic.ts`, written
 - 3D models: [Kenney](https://kenney.nl) Castle Kit, Fantasy Town Kit, Nature Kit and Tower Defense Kit (CC0).
 - Fonts: Lilita One and Nunito (Google Fonts, OFL).
 
-## Team and AI use
+## Team
 
-- **Team:** _(add each member and what they did)_
-- **AI tools:** _(describe how AI coding tools were used)_
+- **Seyi Ogundipe:** Design, Game and 3D Engineer
 
 ## For demos
 
