@@ -261,3 +261,18 @@ describe('spot the illegal vape', () => {
     expect(g.inspect(true)).toBeNull();
   });
 });
+
+describe('Josh', () => {
+  it('speaks when the first sign shows, and is the first patient', () => {
+    const g = new Game();
+    playTutorial(g);
+    g.decide('decline'); // young people get hooked anyway, and Josh is young
+    expect(g.state.citizens[1].hooked).toBe(true);
+    g.state.coins = 1000;
+    g.build('healer');
+    run(g, TUNE.hourSeconds * 12, () => true);
+    expect(g.state.said).toContain('josh-buzz');
+    expect(g.state.clinic.patients[0]?.citizenId).toBe(1);
+    expect(g.state.clinic.patients[0]?.name).toBe('Josh');
+  });
+});

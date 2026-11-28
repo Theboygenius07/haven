@@ -84,3 +84,16 @@ export function makeBadge(emoji: string): THREE.Sprite {
   s.visible = false;
   return s;
 }
+
+/** Josh's green hoodie colour, so you can spot him in town. */
+export const JOSH_GREEN = 0x7bc043;
+
+/** A backwards cap (Josh's). */
+export function addCap(p: THREE.Group) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x2f5fb3, roughness: 0.8 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.102, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), m);
+  dome.position.y = 0.565;
+  const peak = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.015, 0.09), m);
+  peak.position.set(0, 0.585, -0.1);
+  p.add(dome, peak);
+}

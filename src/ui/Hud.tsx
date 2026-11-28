@@ -9,6 +9,7 @@ import { BIcon } from './BIcon';
 import { plotById } from '../game/config';
 import { useState } from 'react';
 import { isMuted, setMuted } from './sound';
+import { portrait } from '../scene/thumbs';
 
 interface HudProps {
   game: Game;
@@ -118,11 +119,13 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
 export function Steward({ game }: { game: Game }) {
   const s = useGame(game);
   if (!s.steward) return null;
+  const josh = s.steward.who === 'josh';
+  const face = portrait(josh ? 'josh' : 'bram');
   return (
-    <div className="steward" key={s.steward.n} role="status">
-      <div className="portrait" aria-hidden>🧔</div>
+    <div className={`steward ${josh ? 'josh' : ''}`} key={s.steward.n} role="status">
+      <div className="portrait">{face ? <img src={face} alt="" /> : <span aria-hidden>{josh ? '🧢' : '🧔'}</span>}</div>
       <div className="say">
-        <div className="who">Bram, your steward</div>
+        <div className="who">{josh ? 'Josh, 14' : 'Bram, your steward'}</div>
         <p>{s.steward.text}</p>
       </div>
       {canSpeak() && (

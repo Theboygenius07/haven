@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Kind } from '../game/config';
 import { makeBuilding } from './buildings';
 import { makePerson } from './people';
+import { JOSH_GREEN, addCap } from './people';
 
 const cache = new Map<string, string>();
 
@@ -40,7 +41,7 @@ export function renderThumbs(kinds: Kind[]): void {
   r.forceContextLoss();
 }
 
-export type Speaker = 'velvet' | 'bram' | 'healer';
+export type Speaker = 'velvet' | 'bram' | 'healer' | 'josh';
 
 /** Head-and-shoulders portraits of the story characters, in the game's 3D style. */
 export function renderPortraits(): void {
@@ -59,9 +60,10 @@ export function renderPortraits(): void {
   const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true });
 
   const make = (who: Speaker): THREE.Group => {
-    const shirt = who === 'velvet' ? 0xff7ac8 : who === 'bram' ? 0x6b8f3a : 0xf4f1ea;
-    const p = makePerson({ shirt, seed: who === 'velvet' ? 4 : who === 'bram' ? 2 : 11 });
+    const shirt = who === 'velvet' ? 0xff7ac8 : who === 'bram' ? 0x6b8f3a : who === 'josh' ? JOSH_GREEN : 0xf4f1ea;
+    const p = makePerson({ shirt, seed: who === 'velvet' ? 4 : who === 'bram' ? 2 : who === 'josh' ? 1 : 11 });
     addFace(p, who === 'velvet' ? 'smirk' : who === 'bram' ? 'grin' : 'kind');
+    if (who === 'josh') addCap(p);
     if (who === 'velvet') {
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 20), mat(0x2b1b2b));
       brim.position.y = 0.63;
@@ -93,7 +95,7 @@ export function renderPortraits(): void {
     }
     return p;
   };
-  for (const who of ['velvet', 'bram', 'healer'] as Speaker[]) {
+  for (const who of ['velvet', 'bram', 'healer', 'josh'] as Speaker[]) {
     const p = make(who);
     p.rotation.y = 0.12;
     scene.add(p);

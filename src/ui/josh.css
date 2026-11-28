@@ -1,0 +1,4 @@
+/* Josh: his name tag in town, and his voice in the speech box. */
+.chatter .josh-tag { pointer-events: none; background: #2f5f1f; color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.steward .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 50%; }
+.steward.josh { outline: 3px solid #7bc043; }

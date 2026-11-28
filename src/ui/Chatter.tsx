@@ -9,6 +9,8 @@ import { CHATTER } from '../game/content';
 import type { Game } from '../game/game';
 import type { World } from '../scene/World';
 import { sfx } from './sound';
+import './josh.css';
+import { JOSH_ID } from '../game/content';
 
 /** What each side shouts in battle: VYBE's tactics, and the skills that beat them. */
 const SHOUTS: Partial<Record<UnitKind, string[]>> = {
@@ -54,6 +56,7 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
   const list = useRef<Bubble[]>([]);
   list.current = bubbles;
   const n = useRef(0);
+  const joshTag = useRef<HTMLDivElement>(null);
 
   const add = (id: number, tapped: boolean) => {
     const b: Bubble = { key: ++n.current, id, text: lineFor(game, id), until: performance.now() + (tapped ? 5200 : 2800), tapped };
@@ -67,6 +70,15 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
       add(id, true);
     };
     const off = world.addFrameListener(() => {
+      const tag = joshTag.current;
+      const jp = world.citizenPos(JOSH_ID);
+      if (tag) {
+        if (jp) {
+          const p = world.project(jp[0], jp[1] - 0.25, jp[2]);
+          tag.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+          tag.style.visibility = p.on ? 'visible' : 'hidden';
+        } else tag.style.visibility = 'hidden';
+      }
       for (const b of list.current) {
         const el = refs.current.get(b.key);
         const pos = b.battle ? world.unitPos(b.id) : world.citizenPos(b.id);
@@ -105,6 +117,9 @@ export function Chatter({ game, world }: { game: Game; world: World | null }) {
 
   return (
     <div className="overlays chatter">
+      <div ref={joshTag} className="josh-tag" aria-hidden>
+        Josh, 14
+      </div>
       {bubbles.map((b) => (
         <div
           key={b.key}

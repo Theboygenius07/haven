@@ -10,6 +10,7 @@ import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { DRILL_CARDS } from './drill';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 import { broken, crateAt } from './inspect';
+import { JOSH, JOSH_ID, Voice } from './content';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -114,7 +115,9 @@ export interface State {
   samples: Sample[];
   /** What the clouds have done to Haven so far, from every angle. */
   effects: Effects;
-  steward: { key: string; text: string; n: number } | null;
+  /** The line on screen now, and the ones waiting to be said. */
+  steward: { key: string; text: string; n: number; who: Voice } | null;
+  lines: { key: string; text: string; who: Voice }[];
   said: string[];
   ending: 'clear' | 'time' | null;
 }
@@ -171,6 +174,7 @@ export function newState(mode: Mode = 'season'): State {
     samples: [],
     effects: { coughs: 0, arguments: 0, badNights: 0, litter: 0, cleaned: 0 },
     steward: null,
+    lines: [],
     said: [],
     ending: null,
   };
@@ -302,6 +306,7 @@ export class Game {
       if (p) p.done = true;
       s.clinic.cured++;
       s.coins += 15;
+      if (w.citizenId === JOSH_ID) this.say('josh-cured');
       this.fx.push({ type: 'cured', citizenId: w.citizenId });
       this.say('cured', true);
     }
@@ -660,6 +665,11 @@ export class Game {
     if (s.dep.pending || s.meet || s.report || s.ending) return;
     const dt = Math.min(0.1, dtReal) * s.speed;
 
+    this.lineAge += dtReal;
+    if (s.lines.length && this.lineAge > 4.5) {
+      this.nextLine();
+      this.changed();
+    }
     this.produce(dt);
 
     if (s.phase === 'build') {
@@ -849,12 +859,14 @@ export class Game {
     c.nextIn -= hours;
     if (c.nextIn > 0 || this.waiting().length >= 3) return;
     const busy = new Set(c.patients.map((p) => p.citizenId));
-    const who = s.citizens.find((x) => x.hooked && !busy.has(x.id));
+    const josh = s.citizens[JOSH_ID];
+    const who = josh?.hooked && !busy.has(JOSH_ID) ? josh : s.citizens.find((x) => x.hooked && !busy.has(x.id));
     if (!who) return;
     const d = s.dep.s;
     makePatient(c, who.id, symptomsFor(d.tol, d.craving, d.buzz, supplyOn, who.id + c.nextId));
     c.nextIn = 6;
     this.say('patient');
+    if (who.id === JOSH_ID) this.say('josh-patient');
   }
 
   /** What you bring to a battle: troops, towers, the gate and upgrades. */
@@ -1009,6 +1021,7 @@ export class Game {
       s.questIndex++;
       const next = BUILD_QUESTS[s.questIndex];
       if (next) this.say(`q-${next.id}`);
+      if (q.id === 'market') this.say('josh-intro');
     }
     if (s.questIndex >= BUILD_QUESTS.length && s.shipAt === null) {
       s.shipAt = 2.5;
@@ -1030,14 +1043,37 @@ export class Game {
   private sign(id: SignId): boolean {
     if (this.state.signs[id] !== null) return false;
     this.state.signs[id] = this.state.hour;
+    this.joshSays(id);
     return true;
   }
 
+  /**
+   * Queue a line. Keys starting "josh-" are Josh speaking; the rest are Bram.
+   * Lines show one at a time so none get lost.
+   */
   private say(key: string, repeat = false) {
     const s = this.state;
     if (!repeat && s.said.includes(key)) return;
     if (!s.said.includes(key)) s.said.push(key);
-    s.steward = { key, text: STEWARD[key], n: (s.steward?.n ?? 0) + 1 };
+    const josh = key.startsWith('josh-') && key !== 'josh-intro';
+    const text = josh ? JOSH[key.slice(5)] : STEWARD[key];
+    if (!text) return;
+    // A newer tutorial hint replaces an older one that hasn't been shown yet.
+    if (key.startsWith('q-')) s.lines = s.lines.filter((l) => !l.key.startsWith('q-'));
+    s.lines.push({ key, text, who: josh ? 'josh' : 'bram' });
+    if (!s.steward || this.lineAge > 1.2) this.nextLine();
+  }
+  private lineAge = 0;
+  private nextLine() {
+    const s = this.state;
+    const l = s.lines.shift();
+    if (!l) return;
+    s.steward = { ...l, n: (s.steward?.n ?? 0) + 1 };
+    this.lineAge = 0;
+  }
+  /** Josh speaks when a sign of dependence first shows up, if he's hooked. */
+  private joshSays(key: string) {
+    if (this.state.citizens[JOSH_ID]?.hooked) this.say(`josh-${key}`);
   }
 }
 
