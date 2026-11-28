@@ -9,7 +9,22 @@ import { TUNE } from './config';
 
 export type Troop = 'spear' | 'archer' | 'rider';
 export type Enemy = 'sampler' | 'flavour' | 'bard' | 'cannon';
-export type UnitKind = Troop | Enemy;
+/** Captain Ash, your hero, leads every battle. */
+export type Hero = 'captain';
+export type UnitKind = Troop | Enemy | Hero;
+
+export const HERO: UnitDef = {
+  name: 'Captain Ash', icon: '⚜️', hp: 70, dmg: 5, range: 1.0, cd: 0.9, speed: 2.4, aggro: 6,
+  blurb: 'Your hero. Leads from the front and comes back for every battle.',
+};
+
+/** Abilities you can use during a battle: each one is a real-life counter. */
+export type Ability = 'volley' | 'together' | 'fresh';
+export const ABILITIES: Record<Ability, { name: string; skill: string; cooldown: number; firstAt: number }> = {
+  volley: { name: 'Fact Volley', skill: 'Every archer and tower fires at once. Facts pierce the candy armour.', cooldown: 16, firstAt: 2 },
+  together: { name: 'Say No Together', skill: 'Your army moves faster and hits harder for a few seconds. Friends who back each other up are hard to pressure.', cooldown: 20, firstAt: 5 },
+  fresh: { name: 'Fresh Air', skill: 'Blows the fog away and heals your troops.', cooldown: 24, firstAt: 8 },
+};
 
 export interface UnitDef {
   name: string;
@@ -44,6 +59,7 @@ export const TROOPS: Record<Troop, UnitDef & { cost: number; space: number; cast
 
 /** Damage multiplier: strong against the tactic it beats, weaker against others. */
 export function counterBonus(attacker: UnitKind, target: UnitKind): number {
+  if (attacker === 'captain') return 1.3;
   if (!isTroop(attacker)) return 1;
   if (TROOPS[attacker].beats === target) return 2.6;
   if (attacker === 'spear' && target === 'flavour') return 0.6;
@@ -75,7 +91,7 @@ export const ENEMIES: Record<Enemy, UnitDef & { tactic: string; loot: number }> 
 };
 
 export const isTroop = (k: UnitKind): k is Troop => k in TROOPS;
-export const defOf = (k: UnitKind): UnitDef => (isTroop(k) ? TROOPS[k] : ENEMIES[k]);
+export const defOf = (k: UnitKind): UnitDef => (k === 'captain' ? HERO : isTroop(k) ? TROOPS[k] : ENEMIES[k as Enemy]);
 
 export interface Unit {
   id: number;
@@ -129,6 +145,14 @@ export interface BattleState {
   seed: number;
   /** Enemies that reached the gate or town, by kind (for the battle report). */
   leaked: Partial<Record<Enemy, number>>;
+  /** Seconds since the battle began. */
+  time: number;
+  /** When each ability can next be used (battle time). */
+  ready: Record<Ability, number>;
+  /** "Say No Together" lasts until this time. */
+  boostUntil: number;
+  /** Fog clouds that Fresh Air will blow away. */
+  fogShield: number;
 }
 
 export type BattleEvent =
@@ -138,12 +162,15 @@ export type BattleEvent =
   | { type: 'ko'; at: [number, number]; ours: boolean; kind: UnitKind }
   | { type: 'gate'; hp: number }
   | { type: 'fog'; at: [number, number] }
-  | { type: 'new-enemy'; kind: Enemy };
+  | { type: 'new-enemy'; kind: Enemy }
+  | { type: 'super'; at: [number, number] }
+  | { type: 'ability'; ability: Ability }
+  | { type: 'heal'; at: [number, number] };
 
 /** The Cloud Legion grows every night. */
 export function waveFor(night: number): Enemy[] {
   const count: Record<Enemy, number> = {
-    sampler: 3 + night,
+    sampler: 4 + night,
     flavour: 1 + Math.floor((night + 1) / 2),
     bard: night >= 1 ? 1 + Math.floor(night / 3) : 0,
     cannon: night >= 2 ? 1 + Math.floor(night / 4) : 0,
@@ -192,8 +219,14 @@ export function startBattle(setup: BattleSetup, night: number): BattleState {
     lost: { spear: 0, archer: 0, rider: 0 },
     seed: 1000 + night * 7919,
     leaked: {},
+    time: 0,
+    ready: { volley: ABILITIES.volley.firstAt, together: ABILITIES.together.firstAt, fresh: ABILITIES.fresh.firstAt },
+    boostUntil: 0,
+    fogShield: 0,
   };
-  // Your army lines up behind the gate: guards and knights in front, archers behind.
+  // Captain Ash stands at the front, just inside the gate.
+  b.units.push({ id: b.nextId++, kind: 'captain', ours: true, x: 0, z: setup.gateZ - 0.9, hp: HERO.hp, maxHp: HERO.hp, cd: 0, target: null, state: 'move', t: 0, homeX: 0, homeZ: setup.gateZ - 0.9 });
+  // Your army lines up behind the gate: guards and riders in front, archers behind.
   let i = 0;
   for (const kind of ['rider', 'spear', 'archer'] as Troop[]) {
     for (let n = 0; n < setup.army[kind]; n++, i++) {
@@ -240,7 +273,9 @@ function moveTo(u: Unit, x: number, z: number, speed: number, dt: number): boole
 export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): BattleEvent[] {
   const ev: BattleEvent[] = [];
   if (b.over) return ev;
+  b.time += dt;
   const G = setup.gateZ;
+  const together = b.time < b.boostUntil;
   const gateOpen = b.gateHp <= 0;
 
   // Spawn the next enemy at the far end of the road.
@@ -270,8 +305,8 @@ export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): Batt
     const d = defOf(u.kind);
     // Hype Bards make enemies near them faster and stronger.
     const hyped = !u.ours && u.kind !== 'bard' && bards.some((bd) => dist(bd, u) < 2.6);
-    const speed = d.speed * (hyped ? 1.3 : 1);
-    let dmg = d.dmg * (hyped ? 1.4 : 1);
+    const speed = d.speed * (hyped ? 1.3 : 1) * (u.ours && together ? 1.4 : 1);
+    let dmg = d.dmg * (hyped ? 1.4 : 1) * (u.ours && together ? 1.6 : 1);
     if (u.ours && (u.kind === 'spear' || u.kind === 'rider') && setup.spears) dmg *= 1.5;
     if (u.ours && u.kind === 'archer' && setup.bows) dmg *= 1.5;
     u.cd -= dt;
@@ -312,9 +347,12 @@ export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): Batt
           }
           const to: [number, number] = [(rand(b) - 0.5) * 8, rand(b) * 5 - 1];
           ev.push({ type: 'fogshot', from: [u.x, u.z], to });
-          ev.push({ type: 'fog', at: to });
-          b.fogged++;
-          b.leaked.cannon = (b.leaked.cannon ?? 0) + 1;
+          if (b.fogShield > 0) b.fogShield--; // Fresh Air blows this one away
+          else {
+            ev.push({ type: 'fog', at: to });
+            b.fogged++;
+            b.leaked.cannon = (b.leaked.cannon ?? 0) + 1;
+          }
         }
       }
       continue;
@@ -332,7 +370,9 @@ export function stepBattle(b: BattleState, setup: BattleSetup, dt: number): Batt
           u.cd = d.cd;
           if (d.range > 1.5) ev.push({ type: 'arrow', from: [u.x, 0.6, u.z], to: [target.x, target.z] });
           const shielded = !target.ours && u.kind !== 'rider' && bards.some((bd) => bd !== target && dist(bd, target) < 2.6);
-          target.hp -= dmg * counterBonus(u.kind, target.kind) * (shielded ? BARD_SHIELD : 1);
+          const bonus = counterBonus(u.kind, target.kind);
+          target.hp -= dmg * bonus * (shielded ? BARD_SHIELD : 1);
+          if (u.ours && bonus >= 2) ev.push({ type: 'super', at: [target.x, target.z] });
           ev.push({ type: 'hit', at: [target.x, target.z], ours: target.ours });
           if (target.hp <= 0) knockOut(b, target, ev);
         }
@@ -422,9 +462,47 @@ function knockOut(b: BattleState, u: Unit, ev: BattleEvent[]) {
   u.state = 'ko';
   u.t = 0;
   ev.push({ type: 'ko', at: [u.x, u.z], ours: u.ours, kind: u.kind });
-  if (u.ours) b.lost[u.kind as Troop]++;
-  else {
+  if (u.ours) {
+    if (isTroop(u.kind)) b.lost[u.kind]++; // Captain Ash always comes back
+  } else {
     b.defeated++;
     b.loot += ENEMIES[u.kind as Enemy].loot;
   }
+}
+
+/** Is this ability ready to use? */
+export const abilityReady = (b: BattleState, a: Ability) => b.time >= b.ready[a];
+
+/** Use an ability. Returns what happened, for effects. */
+export function useAbility(b: BattleState, setup: BattleSetup, a: Ability): BattleEvent[] {
+  const ev: BattleEvent[] = [];
+  if (b.over || !abilityReady(b, a)) return ev;
+  b.ready[a] = b.time + ABILITIES[a].cooldown;
+  ev.push({ type: 'ability', ability: a });
+  const enemies = b.units.filter((u) => !u.ours && !isOut(u));
+  if (a === 'volley') {
+    const shooters: [number, number, number][] = [
+      ...setup.towers.map((t) => [t.x, 2.9, t.z] as [number, number, number]),
+      ...b.units.filter((u) => u.ours && u.kind === 'archer' && !isOut(u)).map((u) => [u.x, 0.6, u.z] as [number, number, number]),
+    ];
+    if (!shooters.length) shooters.push([0, 2.5, setup.gateZ - 1]);
+    for (const e of enemies) {
+      if (Math.abs(e.z - setup.gateZ) > 9) continue;
+      const from = shooters[e.id % shooters.length];
+      ev.push({ type: 'arrow', from, to: [e.x, e.z] });
+      e.hp -= 7 * counterBonus('archer', e.kind);
+      if (counterBonus('archer', e.kind) >= 2) ev.push({ type: 'super', at: [e.x, e.z] });
+      if (e.hp <= 0) knockOut(b, e, ev);
+    }
+  } else if (a === 'together') {
+    b.boostUntil = b.time + 6;
+  } else {
+    b.fogShield += 2;
+    for (const u of b.units) {
+      if (!u.ours || isOut(u)) continue;
+      u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
+      ev.push({ type: 'heal', at: [u.x, u.z] });
+    }
+  }
+  return ev;
 }

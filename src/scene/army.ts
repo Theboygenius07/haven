@@ -120,6 +120,20 @@ export function makeUnit(kind: UnitKind, armyColor = 0x2f6fd8): THREE.Group {
       person.add(lute, neck, feather);
       break;
     }
+    case 'captain': {
+      person = makePerson({ shirt: armyColor, seed: 2, spear: true });
+      const gold = mat(0xf2b632, { metalness: 0.4 });
+      const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.08, 10), gold);
+      helm.position.y = 0.62;
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 6), mat(armyColor));
+      plume.position.y = 0.74;
+      const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), new THREE.MeshStandardMaterial({ color: armyColor, side: THREE.DoubleSide }));
+      cape.position.set(0, 0.32, -0.12);
+      cape.rotation.x = 0.15;
+      person.add(helm, plume, cape);
+      person.scale.setScalar(1.25);
+      break;
+    }
     case 'cannon': {
       const c = model('castle/siege-ballista', { w: 1.3, tint: PINK });
       g.add(c);

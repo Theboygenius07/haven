@@ -4,7 +4,7 @@
 import { KINDS, Kind, PLOTS, TUNE, WALLS, gateZ, plotById } from './config';
 import { SIGN_ORDER, STEWARD, SignId } from './content';
 import * as D from './dependence';
-import { BattleEvent, BattleSetup, BattleState, ENEMIES, Enemy, TROOPS, Troop, startBattle, stepBattle, waveSummary } from './battle';
+import { Ability, BattleEvent, BattleSetup, BattleState, ENEMIES, Enemy, TROOPS, Troop, startBattle, stepBattle, useAbility, waveSummary } from './battle';
 import { BUILD_QUESTS, Quest, playGoals } from './quests';
 import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { DRILL_CARDS } from './drill';
@@ -876,10 +876,10 @@ export class Game {
   }
 
   // ---------- the army ----------
-  /** Army space: 8 with a barracks, 14 at level 2. */
+  /** Army space: 12 with a barracks, 20 at level 2. */
   armyCap(): number {
     const b = this.state.buildings.barracks;
-    return b ? (b.level >= 2 ? 14 : 8) : 0;
+    return b ? (b.level >= 2 ? 20 : 12) : 0;
   }
   armySize(): number {
     const a = this.state.army;
@@ -951,6 +951,14 @@ export class Game {
     s.dep.attackAt = s.dep.closedAtH !== null ? s.hour + 14 : null;
     this.say('raid', true);
   }
+  /** Use one of Captain Ash's abilities during a battle. */
+  castAbility(a: Ability) {
+    const s = this.state;
+    if (!s.battle) return;
+    for (const e of useAbility(s.battle, this.battleSetup(), a)) this.fx.push(e);
+    this.changed();
+  }
+
   closeReport() {
     this.state.report = null;
     this.changed();

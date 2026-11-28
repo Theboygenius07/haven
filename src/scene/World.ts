@@ -89,6 +89,9 @@ export class World {
   private pickables: THREE.Object3D[] = [];
   private bounceWalker: { w: Walker; t: number } | null = null;
   private bounces = new Map<string, number>();
+  /** Camera shake (0 to 1, squared when applied) and slow motion, for big moments. */
+  private trauma = 0;
+  private slowFor = 0;
   private ripples: { m: THREE.Mesh; t: number }[] = [];
   private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private raycaster = new THREE.Raycaster();
@@ -553,7 +556,9 @@ export class World {
       const now = performance.now();
       const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
       this.last = now;
-      this.game.tick(dt);
+      // Slow motion briefly after the last enemy falls.
+      this.slowFor = Math.max(0, this.slowFor - dt);
+      this.game.tick(this.slowFor > 0 ? dt * 0.3 : dt);
       this.frame(dt);
     };
     loop();
@@ -605,6 +610,12 @@ export class World {
       this.target.z + Math.cos(this.yaw) * cp * this.dist,
     );
     this.camera.lookAt(this.target);
+    if (this.trauma > 0) {
+      const k = this.trauma * this.trauma * 0.5;
+      this.camera.position.x += (Math.random() - 0.5) * k;
+      this.camera.position.y += (Math.random() - 0.5) * k;
+      this.trauma = Math.max(0, this.trauma - dt * 1.8);
+    }
 
     this.syncSky(s.phase === 'play' ? clock(s.hour) : 10);
     this.syncBuildings();
@@ -873,11 +884,29 @@ export class World {
         case 'hit':
           this.puffs.spawn(e.at[0], 0.5, e.at[1], 0xffffff, 1, 0.25, 0.7);
           break;
-        case 'ko':
+        case 'ko': {
           this.puffs.spawn(e.at[0], 0.4, e.at[1], e.ours ? 0xffffff : PINK, 7, 0.6, 0.85);
+          const b = this.game.state.battle;
+          const lastOne = b && !e.ours && !b.toSpawn.length && b.units.every((u) => u.ours || u.state === 'ko' || u.state === 'inside' || u.state === 'gone');
+          if (lastOne) {
+            this.slowFor = 0.9;
+            this.trauma = Math.min(1, this.trauma + 0.5);
+          }
           break;
+        }
         case 'gate':
           this.puffs.spawn((Math.random() - 0.5) * 2, 0.6, gateZ(this.game.state.wall) + 0.3, 0xd2ac72, 2, 0.4, 0.7);
+          this.trauma = Math.min(1, this.trauma + 0.12);
+          break;
+        case 'fog':
+          this.trauma = Math.min(1, this.trauma + 0.25);
+          break;
+        case 'ability':
+          this.trauma = Math.min(1, this.trauma + 0.45);
+          if (e.ability === 'fresh') this.puffs.spawn(0, 1.2, gateZ(this.game.state.wall), 0xd8f5ff, 24, 1.4, 0.7);
+          break;
+        case 'heal':
+          this.puffs.spawn(e.at[0], 0.6, e.at[1], 0x8fd468, 2, 0.35, 0.8);
           break;
         case 'coins': {
           const p = plotById(e.plot);

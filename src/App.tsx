@@ -16,7 +16,6 @@ import { renderPortraits, renderThumbs } from './scene/thumbs';
 import { audioContext, sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
-import { confetti } from './ui/juice';
 import { Boosts, Shop } from './ui/Shop';
 import { CheckUp } from './ui/CheckUp';
 import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Battle';
@@ -25,6 +24,8 @@ import { Drill } from './ui/Drill';
 import { Inspect } from './ui/Inspect';
 import { setMusic } from './ui/music';
 import { Setup } from './ui/Setup';
+import { Abilities } from './ui/Abilities';
+import { confetti, popText } from './ui/juice';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -49,6 +50,7 @@ export default function App() {
   const [inspect, setInspect] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const [setup, setSetup] = useState<Mode | null>(null);
+  const lastSuper = useRef(0);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -79,6 +81,14 @@ export default function App() {
       if (e.type === 'coins') sfx('coin');
       if (e.type === 'arrow') sfx('arrow');
       if (e.type === 'ko') sfx('poof');
+      if (e.type === 'super') {
+        const now = performance.now();
+        if (now - lastSuper.current > 450) {
+          lastSuper.current = now;
+          const p = w.project(e.at[0], 1.4, e.at[1]);
+          popText(p.x, p.y, 'Super effective!', 'super-pop');
+        }
+      }
       if (e.type === 'fog') sfx('sad');
       if (e.type === 'built' && e.plot === 'castle') confetti();
       if (e.type === 'cured') {
@@ -241,6 +251,7 @@ export default function App() {
               <Boosts game={game} />
               <ScoutReport game={game} onTrain={() => setSel('barracks')} />
               <BattleBanner game={game} />
+              <Abilities game={game} />
               <Steward game={game} />
               {s.phase === 'play' && (
                 <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">

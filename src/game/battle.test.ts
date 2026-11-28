@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BattleSetup, TROOPS, counterBonus, startBattle, stepBattle, waveFor, waveSummary } from './battle';
+import { BattleSetup, TROOPS, abilityReady, counterBonus, startBattle, stepBattle, useAbility, waveFor, waveSummary } from './battle';
 
 const setup = (army: BattleSetup['army'], towers = 2): BattleSetup => ({
   army,
@@ -47,5 +47,33 @@ describe('the Cloud Legion', () => {
     const archersOnly = fight(setup({ spear: 0, archer: 6, rider: 0 }), 1);
     const mixed = fight(setup({ spear: 2, archer: 2, rider: 1 }), 1);
     expect(mixed.gotIn).toBeLessThanOrEqual(archersOnly.gotIn);
+  });
+});
+
+describe('abilities', () => {
+  const s = (): BattleSetup => ({ army: { spear: 2, archer: 2, rider: 0 }, towers: [{ x: -2.6, z: 10.4 }], gateZ: 12.4, gateHp: 140, spears: 0, bows: 0, shields: 0 });
+
+  it('need charging before they can be used, then cool down', () => {
+    const b = startBattle(s(), 0);
+    expect(abilityReady(b, 'volley')).toBe(false);
+    for (let i = 0; i < 60; i++) stepBattle(b, s(), 0.05);
+    expect(abilityReady(b, 'volley')).toBe(true);
+    useAbility(b, s(), 'volley');
+    expect(abilityReady(b, 'volley')).toBe(false);
+  });
+
+  it('Fresh Air heals your troops and blocks fog', () => {
+    const b = startBattle(s(), 0);
+    b.time = 20;
+    const guard = b.units.find((u) => u.kind === 'spear')!;
+    guard.hp = 5;
+    useAbility(b, s(), 'fresh');
+    expect(guard.hp).toBeGreaterThan(5);
+    expect(b.fogShield).toBe(2);
+  });
+
+  it('Captain Ash leads every battle', () => {
+    const b = startBattle(s(), 0);
+    expect(b.units.some((u) => u.kind === 'captain')).toBe(true);
   });
 });

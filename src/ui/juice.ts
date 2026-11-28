@@ -31,9 +31,9 @@ export function flyCoins(from: HTMLElement, amount: number) {
 }
 
 /** A number that floats up and fades. */
-export function popText(x: number, y: number, text: string) {
+export function popText(x: number, y: number, text: string, className = 'pop-text') {
   const el = document.createElement('div');
-  el.className = 'pop-text';
+  el.className = className;
   el.textContent = text;
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
