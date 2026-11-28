@@ -252,22 +252,25 @@ export default function App() {
           {!modal && (
             <>
               <Quests game={game} onFocus={focus} />
-              <Boosts game={game} />
-              <ScoutReport game={game} onTrain={() => setSel('barracks')} />
-              <BattleBanner game={game} />
               <Abilities game={game} />
               {!s.battle && <Steward game={game} />}
-              {s.phase === 'play' && (
-                <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
-                  <span aria-hidden>🛒</span>
-                  <b>Shop</b>
-                </button>
-              )}
-              {s.phase === 'play' && s.dep.active && (
-                <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
-                  <span aria-hidden>📊</span>
-                  <b>Report</b>
-                </button>
+              {/* Bottom-right stack. The building sheet covers this corner, so it steps aside while a sheet is open. */}
+              {!sel && (
+                <div className="corner">
+                  <Boosts game={game} />
+                  {s.phase === 'play' && s.dep.active && (
+                    <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
+                      <span aria-hidden>📊</span>
+                      <b>Report</b>
+                    </button>
+                  )}
+                  {s.phase === 'play' && (
+                    <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
+                      <span aria-hidden>🛒</span>
+                      <b>Shop</b>
+                    </button>
+                  )}
+                </div>
               )}
               {sel && (
                 <Sheet
@@ -281,12 +284,18 @@ export default function App() {
               )}
             </>
           )}
+          {/* Everything under the top bar between the quests and the right edge, stacked so nothing overlaps. */}
+          <div className="hud-centre">
+            {!modal && s.paused && <div className="paused">Paused</div>}
+            {toast && (
+              <div className="toast" role="status">
+                <span aria-hidden>⭐</span> Quest complete: {toast}
+              </div>
+            )}
+            {!modal && <BattleBanner game={game} />}
+            {!modal && <ScoutReport game={game} onTrain={() => setSel('barracks')} />}
+          </div>
           {modal}
-          {toast && (
-            <div className="toast" role="status">
-              <span aria-hidden>⭐</span> Quest complete: {toast}
-            </div>
-          )}
         </>
       )}
       {s.phase === 'offer' && <Offer game={game} />}

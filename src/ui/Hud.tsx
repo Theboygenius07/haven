@@ -7,6 +7,7 @@ import { moodFace, useGame } from './useGame';
 import { canSpeak, speak } from './speech';
 import { BIcon } from './BIcon';
 import { plotById } from '../game/config';
+import { Icon } from './Icon';
 import { portrait } from '../scene/thumbs';
 import { AudioSettings } from './AudioSettings';
 import { Crest } from './Crest';
@@ -39,7 +40,7 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
           <b>Day {day(s.hour)}</b>
           {time && <span className="muted">{time}</span>}
         </div>
-        <div className="pill mood" aria-label={`Mood ${Math.round(mood)} out of 100`} title="How your people feel">
+        <div className={`pill mood ${mood < 35 ? 'low' : mood < 60 ? 'mid' : ''}`} aria-label={`Mood ${Math.round(mood)} out of 100`} title="How your people feel">
           <span aria-hidden>{moodFace(mood)}</span>
           <span className="bar"><i style={{ width: `${mood}%` }} /></span>
         </div>
@@ -58,19 +59,18 @@ export function Hud({ game, readAloud, onReadAloud }: HudProps) {
         <AudioSettings />
         {canSpeak() && (
           <button className={`icon-btn ${readAloud ? 'on' : ''}`} onClick={onReadAloud} aria-pressed={readAloud} aria-label="Read aloud">
-            🗣️
+            <Icon name="speaker" />
           </button>
         )}
         {s.phase === 'play' && (
-          <button className={`icon-btn ${s.speed === 2 ? 'on' : ''}`} onClick={() => game.toggleSpeed()} aria-label="Speed">
-            {s.speed === 2 ? '⏩' : '▶️'}
+          <button className={`icon-btn ${s.speed === 2 ? 'on' : ''}`} onClick={() => game.toggleSpeed()} aria-label="Speed" aria-pressed={s.speed === 2}>
+            {s.speed === 2 ? '2×' : '1×'}
           </button>
         )}
         <button className="icon-btn" onClick={() => game.togglePause()} aria-label={s.paused ? 'Play' : 'Pause'}>
-          {s.paused ? '▶️' : '⏸️'}
+          <Icon name={s.paused ? 'play' : 'pause'} />
         </button>
       </div>
-      {s.paused && <div className="paused">Paused</div>}
     </header>
   );
 }
@@ -85,17 +85,17 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
     <aside className="quests" aria-label="Quests">
       {stars.length > 0 && (
         <div className="stars-panel">
-          <div className="q-head">🏆 Season goal</div>
+          <div className="q-head">Season goal</div>
           {stars.map((st) => (
             <div key={st.label} className={`star-row ${st.done ? 'done' : ''}`}>
-              <span aria-hidden>{st.done ? '⭐' : '☆'}</span>
+              <span className="star" aria-label={st.done ? 'Star earned' : 'No star yet'}>★</span>
               <span>{st.label}</span>
               {st.progress && <small>{st.progress}</small>}
             </div>
           ))}
         </div>
       )}
-      <div className="q-head">⭐ {s.phase === 'build' ? `Quest ${Math.min(s.questIndex + 1, list.length)} of ${list.length}` : 'Goals'}</div>
+      <div className="q-head">{s.phase === 'build' ? `Quest ${Math.min(s.questIndex + 1, list.length)} of ${list.length}` : 'Goals'}</div>
       {s.phase === 'build' && current ? (
         <button className="q-now" onClick={() => current.plot && onFocus(current.plot)}>
           {current.plot && <BIcon kind={plotById(current.plot).kind} size={44} />}
@@ -108,8 +108,9 @@ export function Quests({ game, onFocus }: { game: Game; onFocus: (plot: string) 
             const done = q.done(s);
             return (
               <li key={q.id} className={done ? 'done' : q.id === current?.id ? 'now' : ''}>
-                <button onClick={() => q.plot && onFocus(q.plot)} disabled={!q.plot}>
-                  <span aria-hidden>{done ? '✅' : '◻️'}</span> {q.text}
+                <button onClick={() => q.plot && onFocus(q.plot)} disabled={!q.plot} aria-label={`${done ? 'Done: ' : ''}${q.text}`}>
+                  <span className="q-check" aria-hidden>{done ? '✓' : ''}</span>
+                  <span>{q.text}</span>
                 </button>
               </li>
             );
@@ -133,7 +134,7 @@ export function Steward({ game }: { game: Game }) {
       </div>
       {canSpeak() && (
         <button className="icon-btn small" onClick={() => speak(s.steward!.text)} aria-label="Read aloud">
-          🔊
+          <Icon name="speaker" />
         </button>
       )}
     </div>
