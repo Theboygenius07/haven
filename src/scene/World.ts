@@ -363,7 +363,17 @@ export class World {
     driver.position.set(0, 0, -1.2);
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.5), new THREE.MeshStandardMaterial({ color: PINK, side: THREE.DoubleSide }));
     banner.position.set(0, 1.7, 0);
-    this.wagon.add(cart, driver, banner);
+    // Velvet, VYBE's envoy, rides along: pink coat, top hat.
+    const velvet = makePerson({ shirt: PINK, seed: 4 });
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.17, 16), new THREE.MeshStandardMaterial({ color: 0x2b1b2b }));
+    hat.position.y = 0.72;
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 16), new THREE.MeshStandardMaterial({ color: 0x2b1b2b }));
+    brim.position.y = 0.63;
+    velvet.add(hat, brim);
+    velvet.scale.setScalar(1.3);
+    velvet.position.set(-1.2, 0, -0.6);
+    velvet.rotation.y = Math.PI;
+    this.wagon.add(cart, driver, banner, velvet);
     this.wagon.position.set(1.8, 0, this.wagonZ);
     this.scene.add(this.wagon);
   }

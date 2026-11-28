@@ -4,7 +4,7 @@
 // the body and behaviour. Getting it right helps the kingdom recover faster,
 // so the game needs the skill, not just the reading.
 
-export type Organ = 'mouth' | 'lungs' | 'heart' | 'brain';
+export type Organ = 'mouth' | 'lungs' | 'heart' | 'brain' | 'liver';
 export type SymptomId = 'cough' | 'throat' | 'racing' | 'snappy' | 'focus' | 'sleep';
 
 export interface Symptom {
@@ -62,11 +62,37 @@ export const SYMPTOMS: Record<SymptomId, Symptom> = {
   },
 };
 
-export const ORGANS: Record<Organ, { label: string; icon: string }> = {
-  mouth: { label: 'Mouth and throat', icon: '👄' },
-  lungs: { label: 'Lungs', icon: '🫁' },
-  heart: { label: 'Heart', icon: '❤️' },
-  brain: { label: 'Brain', icon: '🧠' },
+export const ORGANS: Record<Organ, { label: string; icon: string; system: string; info: string }> = {
+  mouth: {
+    label: 'Mouth and throat',
+    icon: '👄',
+    system: 'The way in',
+    info: 'The first stop. Vapour passes here on the way in, and can leave the mouth and throat dry and sore.',
+  },
+  lungs: {
+    label: 'Lungs',
+    icon: '🫁',
+    system: 'Respiratory system',
+    info: 'Air goes down your windpipe into tiny air sacs, where it passes into your blood. Nicotine gets in the same way. Vapour can irritate the airways, which can cause a cough.',
+  },
+  heart: {
+    label: 'Heart',
+    icon: '🫀',
+    system: 'Circulatory system',
+    info: 'Your heart pumps blood around your body. Nicotine makes it beat faster and raises blood pressure for a short time.',
+  },
+  brain: {
+    label: 'Brain',
+    icon: '🧠',
+    system: 'Nervous system',
+    info: 'Nicotine reaches the brain within seconds and makes it release dopamine: the buzz. With regular use the brain builds extra nicotine receptors, gets used to it, and starts to crave it.',
+  },
+  liver: {
+    label: 'Liver',
+    icon: '🟤',
+    system: 'Digestive system',
+    info: 'Your liver breaks nicotine down. That is why the effect wears off quickly, and the brain soon wants more.',
+  },
 };
 
 export interface CarePlan {

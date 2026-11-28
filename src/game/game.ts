@@ -617,6 +617,7 @@ export class Game {
       if (s.dep.s.tol >= 0.3 && this.sign('more')) this.say('more');
     }
     if (s.dep.s.craving > 25 && supplyOn && this.sign('grumpy')) this.say('grumpy');
+    if (supplyOn && this.workRate() < 0.88 && !s.said.includes('slow')) this.say('slow');
     this.stepClinic(hours, supplyOn);
   }
 

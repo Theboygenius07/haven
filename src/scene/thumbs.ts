@@ -54,13 +54,14 @@ export function renderPortraits(): void {
   key.position.set(1.5, 2, 2);
   scene.add(key);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.01, 20);
-  cam.position.set(0.32, 0.6, 1.15);
-  cam.lookAt(0, 0.46, 0);
+  cam.position.set(0.1, 0.55, 0.78);
+  cam.lookAt(0, 0.47, 0);
   const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, flatShading: true });
 
   const make = (who: Speaker): THREE.Group => {
     const shirt = who === 'velvet' ? 0xff7ac8 : who === 'bram' ? 0x6b8f3a : 0xf4f1ea;
     const p = makePerson({ shirt, seed: who === 'velvet' ? 4 : who === 'bram' ? 2 : 11 });
+    addFace(p, who === 'velvet' ? 'smirk' : who === 'bram' ? 'grin' : 'kind');
     if (who === 'velvet') {
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 20), mat(0x2b1b2b));
       brim.position.y = 0.63;
@@ -94,7 +95,7 @@ export function renderPortraits(): void {
   };
   for (const who of ['velvet', 'bram', 'healer'] as Speaker[]) {
     const p = make(who);
-    p.rotation.y = 0.25;
+    p.rotation.y = 0.12;
     scene.add(p);
     r.render(scene, cam);
     cache.set(`face:${who}`, r.domElement.toDataURL('image/png'));
@@ -105,3 +106,29 @@ export function renderPortraits(): void {
 }
 
 export const portrait = (who: Speaker) => cache.get(`face:${who}`);
+
+/** Eyes, brows, cheeks and a mouth, for close-ups. */
+export function addFace(p: THREE.Group, style: 'smirk' | 'grin' | 'kind') {
+  const dark = new THREE.MeshBasicMaterial({ color: 0x1d1420 });
+  const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const blush = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.6 });
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), dark);
+    eye.position.set(sx * 0.034, 0.552, 0.088);
+    eye.scale.set(1, style === 'smirk' && sx > 0 ? 0.6 : 1.25, 0.6);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.004, 6, 4), shine);
+    glint.position.set(sx * 0.034 + 0.004, 0.558, 0.096);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.006, 0.006), dark);
+    brow.position.set(sx * 0.034, 0.576, 0.088);
+    brow.rotation.z = style === 'smirk' ? sx * 0.35 : style === 'grin' ? -sx * 0.15 : 0;
+    const cheek = new THREE.Mesh(new THREE.CircleGeometry(0.014, 12), blush);
+    cheek.position.set(sx * 0.055, 0.53, 0.082);
+    cheek.lookAt(sx * 0.2, 0.53, 1);
+    p.add(eye, glint, brow, cheek);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 6, 16, Math.PI), dark);
+  mouth.position.set(style === 'smirk' ? 0.01 : 0, 0.522, 0.09);
+  mouth.rotation.z = Math.PI + (style === 'smirk' ? 0.35 : 0);
+  if (style === 'grin') mouth.scale.set(1.3, 1.2, 1);
+  p.add(mouth);
+}

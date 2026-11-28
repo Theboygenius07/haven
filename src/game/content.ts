@@ -157,6 +157,7 @@ export const STEWARD: Record<string, string> = {
   held: 'Not one peddler got through tonight!',
   easier: 'They are getting their old selves back. Look at the square.',
   clear: 'Clear skies over Clearhaven.',
+  slow: 'Coins are down a bit, ruler. Probably the weather.',
   patient: 'Someone has come to the Healer\'s House. Tap it to examine them.',
   peace: 'Peace, for now. Grow Clearhaven. VYBE always comes back with something new.',
   caravan: 'A pink wagon is coming up the road. VYBE is back.',

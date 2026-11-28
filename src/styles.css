@@ -404,3 +404,19 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .chatter .bubble.tapped { font-size: 16px; padding: 8px 12px; max-width: 240px; outline: 3px solid var(--gold); }
 .chatter .bubble b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--gold-d); }
 @keyframes bubble-in { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+
+/* x-ray exam */
+.exam-face-img { width: 64px; height: 64px; object-fit: contain; margin: -10px 0 -6px; }
+.body-wrap.skin { background: radial-gradient(circle at 50% 40%, #fff6e6, #e9dcc3); }
+.body-wrap.xray { background: radial-gradient(circle at 50% 40%, #1d3354, #0b1220); }
+.xray-tag { position: absolute; top: 10px; left: 12px; color: #7cf3ff; font: 13px 'Space Mono', ui-monospace, monospace; letter-spacing: .12em; text-shadow: 0 0 6px #2ec8ff; }
+.bram-says { display: flex; gap: 8px; align-items: center; background: #f1f6e6; border-radius: 14px; padding: 6px 12px 6px 4px; }
+.bram-says img { width: 64px; height: 64px; object-fit: contain; }
+.bram-says p { margin: 0; font-weight: 700; font-size: 16px; }
+.xray-btn { background: #1d6fd8; box-shadow: 0 3px 0 #11498f; }
+.scanning { color: #1d6fd8; animation: bob .8s ease-in-out infinite; }
+.organ.on { outline: 3px solid #1d6fd8; background: #eaf3ff; }
+.organ-card { background: #0f1b2e; color: #e8f4ff; border-radius: 14px; padding: 10px 14px; animation: pop .25s ease-out; }
+.organ-card p { margin: 4px 0 0; font-weight: 700; font-size: 16px; line-height: 1.45; }
+.oc-sys { font: 12px 'Space Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: #7cf3ff; }
+.organs { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important; }

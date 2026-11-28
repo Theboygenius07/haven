@@ -1,10 +1,13 @@
-// The Healer's House exam: find what's causing each symptom, follow one
-// cloud through the body, then choose how to help.
+// The Healer's House exam. The patient looks fine until you X-ray them.
+// Then you explore: tap an organ to zoom in and learn what it does and what
+// vaping does to it, and find the cause of each symptom. Then follow one
+// cloud through the body, and choose how to help.
 
 import { useEffect, useRef, useState } from 'react';
 import { CARE, CarePlan, ORGANS, Organ, SYMPTOMS } from '../game/clinic';
 import type { Game } from '../game/game';
 import { BodyView } from '../scene/BodyView';
+import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
@@ -17,45 +20,64 @@ const STEPS = [
   { icon: '🕳️', text: 'It fades fast, and the brain wants another. That is a craving.' },
 ];
 
+const BRAM_SAYS = ['Probably just a cold, ruler. Nothing to do with the clouds.', "They're fine. Everyone's a bit tired this week.", 'Honestly, ruler, they just need a nap.'];
+
+type Stage = 'intro' | 'scan' | 'find' | 'watch' | 'care' | 'done';
+
 export function Exam({ game, patientId, onClose }: { game: Game; patientId: number; onClose: () => void }) {
   const s = useGame(game);
   const p = s.clinic.patients.find((x) => x.id === patientId);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BodyView | null>(null);
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [stage, setStage] = useState<'find' | 'watch' | 'care' | 'done'>('find');
+  const [stage, setStage] = useState<Stage>('intro');
+  const [focus, setFocus] = useState<Organ | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [step, setStep] = useState(-1);
   const [plan, setPlan] = useState<CarePlan | null>(null);
   const tol = s.dep.s.tol;
-
   const current = p?.symptoms.find((x) => !p.found.includes(x));
 
   useEffect(() => {
-    if (!host.current) return;
+    if (!host.current || !p) return;
     const v = new BodyView(host.current);
     v.setTolerance(tol);
     v.setIrritation(Math.min(1, tol * 1.2));
+    // Body symptoms show on the X-ray. Brain ones (moods, cravings) don't.
+    v.setSore(p.symptoms.map((x) => SYMPTOMS[x].organ).filter((o) => o !== 'brain'));
     view.current = v;
     return () => v.dispose();
-    // The view is made once per exam; tolerance is read at that moment.
+    // The view is made once per exam.
   }, []);
 
+  const scan = async () => {
+    setStage('scan');
+    sfx('build');
+    await view.current?.scan();
+    setStage('find');
+  };
+
   const pick = (organ: Organ) => {
-    if (!p || !current || stage !== 'find') return;
+    if (!p || stage !== 'find') return;
+    setFocus(organ);
+    view.current?.zoomTo(organ);
+    if (!current) return;
     const ok = game.diagnose(p.id, current, organ);
     view.current?.flashOrgan(organ, ok);
     const sym = SYMPTOMS[current];
-    setFeedback(ok ? { ok, text: sym.why } : { ok, text: sym.hint });
-    sfx(ok ? 'quest' : 'sad');
-    if (ok && p.symptoms.every((x) => x === current || p.found.includes(x))) window.setTimeout(() => setStage('watch'), 900);
+    setResult(ok ? { ok, text: `Found it: ${sym.label.toLowerCase()}. ${sym.why}` } : { ok, text: `Not the cause of ${sym.label.toLowerCase()}. ${sym.hint}` });
+    sfx(ok ? 'quest' : 'click');
   };
 
   useEffect(() => {
     if (view.current) view.current.onOrgan = pick;
   });
 
+  const allFound = !!p && p.symptoms.every((x) => p.found.includes(x));
+
   const watch = async () => {
-    setFeedback(null);
+    setFocus(null);
+    setResult(null);
+    setStage('watch');
     await view.current?.playDose((i) => setStep(i));
     setStage('care');
   };
@@ -70,9 +92,12 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
   };
 
   if (!p) return null;
+  const bram = portrait('bram');
+  const healer = portrait('healer');
   const read = () => {
-    if (stage === 'find' && current) speak(`Tap where ${SYMPTOMS[current].label} comes from.`);
-    else if (step >= 0) speak(STEPS[step].text);
+    if (stage === 'intro') speak(`${p.name} has come in. ${BRAM_SAYS[p.id % BRAM_SAYS.length]}`);
+    else if (focus) speak(`${ORGANS[focus].label}. ${ORGANS[focus].info}`);
+    else if (stage === 'watch' && step >= 0) speak(STEPS[step].text);
     else if (plan) speak(plan.why);
   };
 
@@ -81,15 +106,15 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
       <div className="exam" role="dialog" aria-label={`Examine ${p.name}`}>
         <div className="exam-h">
           <div className="exam-who">
-            <span className="exam-face" aria-hidden>🧑</span>
+            {healer ? <img className="exam-face-img" src={healer} alt="" /> : <span className="exam-face">🧑‍⚕️</span>}
             <div>
-              <div className="who">Healer's House · Patient</div>
+              <div className="who">Healer's House</div>
               <h2>{p.name}</h2>
             </div>
           </div>
           <div className="syms">
             {p.symptoms.map((x) => (
-              <span key={x} className={`sym ${p.found.includes(x) ? 'found' : x === current ? 'now' : ''}`}>
+              <span key={x} className={`sym ${p.found.includes(x) ? 'found' : x === current && stage === 'find' ? 'now' : ''}`}>
                 <span aria-hidden>{SYMPTOMS[x].icon}</span> {SYMPTOMS[x].label} {p.found.includes(x) && <b aria-label="found">✓ {ORGANS[SYMPTOMS[x].organ].icon}</b>}
               </span>
             ))}
@@ -105,8 +130,9 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
         </div>
 
         <div className="exam-body">
-          <div className="body-wrap">
+          <div className={`body-wrap ${stage === 'intro' || stage === 'scan' ? 'skin' : 'xray'}`}>
             <div className="body-canvas" ref={host} />
+            {stage === 'find' && <div className="xray-tag">X-RAY · tap an organ</div>}
             {stage === 'watch' && step >= 0 && (
               <div className="caption" key={step}>
                 <span aria-hidden>{STEPS[step].icon}</span> {STEPS[step].text}
@@ -116,35 +142,60 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
           </div>
 
           <div className="exam-side">
-            {stage === 'find' && current && (
+            {stage === 'intro' && (
               <>
-                <p className="ask">
-                  Tap where <b>{SYMPTOMS[current].icon} {SYMPTOMS[current].label.toLowerCase()}</b> comes from
-                </p>
+                <div className="bram-says">
+                  {bram && <img src={bram} alt="" />}
+                  <p>
+                    <b>Bram:</b> {BRAM_SAYS[p.id % BRAM_SAYS.length]}
+                  </p>
+                </div>
+                <p className="ask">{p.name} doesn't look ill. Let's look inside.</p>
+                <button className="btn primary big xray-btn" onClick={scan}>
+                  🩻 X-ray scan
+                </button>
+              </>
+            )}
+            {stage === 'scan' && <p className="ask scanning">Scanning…</p>}
+            {stage === 'find' && (
+              <>
+                {current ? (
+                  <p className="ask">
+                    What's causing <b>{SYMPTOMS[current].icon} {SYMPTOMS[current].label.toLowerCase()}</b>? Red glow means something's wrong there.
+                  </p>
+                ) : (
+                  <p className="ask">You found both causes. Explore more, or carry on.</p>
+                )}
                 <div className="organs">
                   {(Object.keys(ORGANS) as Organ[]).map((o) => (
-                    <button key={o} className="organ" onClick={() => pick(o)}>
+                    <button key={o} className={`organ ${focus === o ? 'on' : ''}`} onClick={() => pick(o)}>
                       <span aria-hidden>{ORGANS[o].icon}</span>
                       {ORGANS[o].label}
                     </button>
                   ))}
                 </div>
+                {focus && (
+                  <div className="organ-card" key={focus}>
+                    <div className="oc-sys">{ORGANS[focus].system}</div>
+                    <p>{ORGANS[focus].info}</p>
+                  </div>
+                )}
+                {result && <p className={`fb ${result.ok ? 'ok' : 'no'}`}>{result.ok ? '✓ ' : '↻ '}{result.text}</p>}
+                {allFound && (
+                  <button className="btn primary big" onClick={watch}>
+                    ▶ Follow one cloud through the body
+                  </button>
+                )}
               </>
             )}
             {stage === 'watch' && (
-              <>
-                <p className="ask">Now follow one cloud through the body.</p>
-                <button className="btn primary big" onClick={watch} disabled={step >= 0}>
-                  ▶ Watch one cloud
-                </button>
-                <ol className="steps">
-                  {STEPS.map((st, i) => (
-                    <li key={st.text} className={i <= step ? 'on' : ''}>
-                      <span aria-hidden>{st.icon}</span> {st.text}
-                    </li>
-                  ))}
-                </ol>
-              </>
+              <ol className="steps">
+                {STEPS.map((st, i) => (
+                  <li key={st.text} className={i <= step ? 'on' : ''}>
+                    <span aria-hidden>{st.icon}</span> {st.text}
+                  </li>
+                ))}
+              </ol>
             )}
             {(stage === 'care' || stage === 'done') && (
               <>
@@ -164,8 +215,6 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
                 )}
               </>
             )}
-            {feedback && stage === 'find' && <p className={`fb ${feedback.ok ? 'ok' : 'no'}`}>{feedback.ok ? '✓ ' : '✗ Not quite. '}{feedback.text}</p>}
-            {feedback && stage === 'watch' && step < 0 && <p className="fb ok">✓ {feedback.text}</p>}
           </div>
         </div>
       </div>

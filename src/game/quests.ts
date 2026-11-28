@@ -28,8 +28,8 @@ export const BUILD_QUESTS: Quest[] = [
 export function playGoals(s: State): Quest[] {
   if (s.dep.closedAtH === null) {
     return [
-      { id: 'healer', text: "Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 10 },
-      { id: 'patient', text: 'Help a patient there', plot: 'healer', done: (st) => st.clinic.helped > 0, reward: 15 },
+      { id: 'healer', text: "Why is everyone slowing down? Build a Healer's House", plot: 'healer', done: (st) => built(st, 'healer'), reward: 10 },
+      { id: 'patient', text: 'Examine a patient there', plot: 'healer', done: (st) => st.clinic.helped > 0, reward: 15 },
       { id: 'grow', text: 'Build more houses', plot: nextFree(s, ['house2', 'house3', 'house4']), done: (st) => countKind(st, 'house') >= 3, reward: 15 },
       { id: 'barracks', text: 'Build a barracks to guard the gate', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
     ];
