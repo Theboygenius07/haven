@@ -1,5 +1,7 @@
 // Sound effects, synthesised with Web Audio (no files to download).
 
+import { muteMusic } from './music';
+
 type Sfx = 'chat' | 'click' | 'coin' | 'build' | 'arrow' | 'poof' | 'bell' | 'horn' | 'cheer' | 'quest' | 'sad';
 
 let ctx: AudioContext | null = null;
@@ -17,7 +19,10 @@ export function unlockAudio() {
 export const isMuted = () => muted;
 export function setMuted(m: boolean) {
   muted = m;
+  muteMusic(m);
 }
+/** The shared audio context, once the player has tapped something. */
+export const audioContext = () => ctx;
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.15, slide = 0) {
   if (!ctx) return;

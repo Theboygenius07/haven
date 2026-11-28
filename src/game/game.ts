@@ -656,7 +656,8 @@ export class Game {
   tick(dtReal: number) {
     const s = this.state;
     if (s.paused || s.phase === 'title' || s.phase === 'offer' || s.phase === 'end') return;
-    if (s.dep.pending || s.meet || s.ending) return; // waiting for the ruler, or the story is over
+    // Waiting for the ruler (a restock, a new enemy, the battle report), or the story is over.
+    if (s.dep.pending || s.meet || s.report || s.ending) return;
     const dt = Math.min(0.1, dtReal) * s.speed;
 
     this.produce(dt);
@@ -686,7 +687,9 @@ export class Game {
       }
     }
     const before = s.hour;
-    const hours = dt / TUNE.hourSeconds;
+    let hours = dt / TUNE.hourSeconds;
+    // A battle holds the night: dawn doesn't come until it's over.
+    if (s.battle && clock(s.hour) >= TUNE.nightEnd - 1 && clock(s.hour) < TUNE.nightStart) hours = 0;
     s.hour += hours;
     this.crossed(before, s.hour);
     this.stepDep(hours);

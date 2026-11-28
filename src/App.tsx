@@ -13,7 +13,7 @@ import { Title } from './ui/Title';
 import { hush, speak } from './ui/speech';
 import { useGame } from './ui/useGame';
 import { renderPortraits, renderThumbs } from './scene/thumbs';
-import { sfx, unlockAudio } from './ui/sound';
+import { audioContext, sfx, unlockAudio } from './ui/sound';
 import { Exam } from './ui/Exam';
 import { Chatter } from './ui/Chatter';
 import { confetti } from './ui/juice';
@@ -23,6 +23,7 @@ import { BattleBanner, BattleReportCard, MeetEnemy, ScoutReport } from './ui/Bat
 import { KingdomReport } from './ui/Report';
 import { Drill } from './ui/Drill';
 import { Inspect } from './ui/Inspect';
+import { setMusic } from './ui/music';
 
 const game = new Game();
 // Handy for testing in the browser console.
@@ -45,6 +46,7 @@ export default function App() {
   const [report, setReport] = useState(false);
   const [drill, setDrill] = useState(false);
   const [inspect, setInspect] = useState(false);
+  const [audioReady, setAudioReady] = useState(false);
   selectPlot = setSel;
 
   useEffect(() => {
@@ -105,7 +107,10 @@ export default function App() {
 
   // Sound can only start after the first tap; every button clicks.
   useEffect(() => {
-    const unlock = () => unlockAudio();
+    const unlock = () => {
+      unlockAudio();
+      setAudioReady(true);
+    };
     const click = (e: Event) => {
       if ((e.target as HTMLElement).closest('button:not(.coin-bubble)')) sfx('click');
     };
@@ -117,6 +122,13 @@ export default function App() {
     };
   }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
+
+  // Music: calm by day, drums when the Cloud Legion attacks.
+  const inGame = s.phase === 'build' || s.phase === 'play' || s.phase === 'offer';
+  const battling = !!s.battle;
+  useEffect(() => {
+    setMusic(!inGame ? 'off' : battling ? 'battle' : 'day', audioContext());
+  }, [inGame, battling, audioReady]);
 
   // When a battle starts, look at the gate.
   const fighting = !!s.battle;
@@ -153,6 +165,49 @@ export default function App() {
   };
 
   const inWorld = s.phase === 'build' || s.phase === 'play';
+
+  /** Open a full-screen moment: close the building panel and pause the day. */
+  const openPaused = (open: () => void) => {
+    setSel(null);
+    game.state.paused = true;
+    open();
+  };
+  const closePaused = (close: () => void, reopen?: string) => {
+    close();
+    game.state.paused = false;
+    if (reopen) setSel(reopen);
+  };
+
+  // Only one story moment on screen at a time, most urgent first.
+  const modal = s.meet ? (
+    <MeetEnemy game={game} />
+  ) : s.report ? (
+    <BattleReportCard game={game} onInspect={() => openPaused(() => setInspect(true))} />
+  ) : inspect ? (
+    <Inspect game={game} onClose={() => closePaused(() => setInspect(false))} />
+  ) : exam !== null ? (
+    <Exam game={game} patientId={exam} onClose={() => closePaused(() => setExam(null), 'healer')} />
+  ) : check !== null ? (
+    <CheckUp game={game} citizenId={check} onClose={() => closePaused(() => setCheck(null), 'healer')} />
+  ) : drill ? (
+    <Drill game={game} onClose={() => closePaused(() => setDrill(false), 'barracks')} />
+  ) : shop ? (
+    <Shop
+      game={game}
+      onClose={() => setShop(false)}
+      onBuilt={(plot) => {
+        setShop(false);
+        focus(plot);
+      }}
+    />
+  ) : report ? (
+    <KingdomReport game={game} onClose={() => setReport(false)} />
+  ) : s.dep.pending ? (
+    <Restock game={game} />
+  ) : s.ending ? (
+    <EndBanner game={game} />
+  ) : null;
+
   return (
     <div className="app">
       <div className="stage" ref={host} />
@@ -169,107 +224,38 @@ export default function App() {
               setReadAloud(!readAloud);
             }}
           />
-          <Quests game={game} onFocus={focus} />
-          <Boosts game={game} />
-          {s.phase === 'play' && (
-            <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
-              <span aria-hidden>🛒</span>
-              <b>Shop</b>
-            </button>
+          {!modal && (
+            <>
+              <Quests game={game} onFocus={focus} />
+              <Boosts game={game} />
+              <ScoutReport game={game} onTrain={() => setSel('barracks')} />
+              <BattleBanner game={game} />
+              <Steward game={game} />
+              {s.phase === 'play' && (
+                <button className="shop-btn" onClick={() => setShop(true)} aria-label="Open the shop">
+                  <span aria-hidden>🛒</span>
+                  <b>Shop</b>
+                </button>
+              )}
+              {s.phase === 'play' && s.dep.active && (
+                <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
+                  <span aria-hidden>📊</span>
+                  <b>Report</b>
+                </button>
+              )}
+              {sel && (
+                <Sheet
+                  game={game}
+                  plot={sel}
+                  onClose={() => setSel(null)}
+                  onExamine={(id) => openPaused(() => setExam(id))}
+                  onDrill={() => openPaused(() => setDrill(true))}
+                  onCheckUp={(cid) => openPaused(() => setCheck(cid))}
+                />
+              )}
+            </>
           )}
-          {s.phase === 'play' && s.dep.active && (
-            <button className="report-btn" onClick={() => setReport(true)} aria-label="Kingdom report">
-              <span aria-hidden>📊</span>
-              <b>Report</b>
-            </button>
-          )}
-          {report && <KingdomReport game={game} onClose={() => setReport(false)} />}
-          {drill && (
-            <Drill
-              game={game}
-              onClose={() => {
-                setDrill(false);
-                game.state.paused = false;
-                setSel('barracks');
-              }}
-            />
-          )}
-          {shop && (
-            <Shop
-              game={game}
-              onClose={() => setShop(false)}
-              onBuilt={(plot) => {
-                setShop(false);
-                focus(plot);
-              }}
-            />
-          )}
-          <Steward game={game} />
-          {sel && (
-            <Sheet
-              game={game}
-              plot={sel}
-              onClose={() => setSel(null)}
-              onExamine={(id) => {
-                setSel(null);
-                setExam(id);
-                game.state.paused = true;
-              }}
-              onDrill={() => {
-                setSel(null);
-                setDrill(true);
-                game.state.paused = true;
-              }}
-              onCheckUp={(cid) => {
-                setSel(null);
-                setCheck(cid);
-                game.state.paused = true;
-              }}
-            />
-          )}
-          {check !== null && (
-            <CheckUp
-              game={game}
-              citizenId={check}
-              onClose={() => {
-                setCheck(null);
-                game.state.paused = false;
-                setSel('healer');
-              }}
-            />
-          )}
-          {exam !== null && (
-            <Exam
-              game={game}
-              patientId={exam}
-              onClose={() => {
-                setExam(null);
-                game.state.paused = false;
-                setSel('healer');
-              }}
-            />
-          )}
-          <Restock game={game} />
-          <EndBanner game={game} />
-          <BattleBanner game={game} />
-          <ScoutReport game={game} onTrain={() => setSel('barracks')} />
-          <MeetEnemy game={game} />
-          <BattleReportCard
-            game={game}
-            onInspect={() => {
-              setInspect(true);
-              game.state.paused = true;
-            }}
-          />
-          {inspect && (
-            <Inspect
-              game={game}
-              onClose={() => {
-                setInspect(false);
-                game.state.paused = false;
-              }}
-            />
-          )}
+          {modal}
           {toast && (
             <div className="toast" role="status">
               <span aria-hidden>⭐</span> Quest complete: {toast}
