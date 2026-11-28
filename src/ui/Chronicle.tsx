@@ -13,7 +13,7 @@ import { VAPE } from '../game/content';
 import { VapeArt } from './VapeCard';
 import { Coin } from './Coin';
 
-const BEST_KEY = 'clearhaven.best';
+const BEST_KEY = 'haven.best';
 
 function readBest(): number | null {
   try {
@@ -44,10 +44,10 @@ export function Chronicle({ game }: { game: Game }) {
 
   const outcome =
     s.ending === 'clear'
-      ? `You took Clearhaven back. You closed VYBE's ${d.source === 'well' ? 'well' : 'stall'} on day ${closedDay}, and your people recovered.`
+      ? `You took Haven back. You closed VYBE's ${d.source === 'well' ? 'well' : 'stall'} on day ${closedDay}, and your people recovered.`
       : closedDay !== null
         ? `You closed VYBE's ${d.source === 'well' ? 'well' : 'stall'} on day ${closedDay}. Your people were still getting better when the story ended.`
-        : `The clouds never stopped. VYBE took ${d.paid} coins from Clearhaven.`;
+        : `The clouds never stopped. VYBE took ${d.paid} coins from Haven.`;
 
   const C = seasonContent(s.season);
   const checked = C.sources.filter((x) => s.offer.checked.includes(x.id));
@@ -58,7 +58,7 @@ export function Chronicle({ game }: { game: Game }) {
   return (
     <div className="chronicle">
       <div className="ch-inner">
-        <h1>The Chronicle of Clearhaven</h1>
+        <h1>The Chronicle of Haven</h1>
         <p className="season-tag">
           {s.mode === 'kingdom' ? `Season ${s.season}` : 'One season'} · VYBE's trick: <b>{C.trick}</b>
         </p>
@@ -76,7 +76,7 @@ export function Chronicle({ game }: { game: Game }) {
                 </li>
               ))}
             </ul>
-            <h3>What it did to Clearhaven</h3>
+            <h3>What it did to Haven</h3>
             <ul className="recap-list">
               <li>🫁 Coughs and sore throats from the vapour</li>
               <li>🫀 Racing hearts after each cloud</li>

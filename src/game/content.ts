@@ -46,7 +46,7 @@ export const SEASONS: SeasonContent[] = [
   {
     trick: 'A free gift',
     intro: [
-      { who: 'velvet', text: 'Ruler of Clearhaven! What a kingdom you are building.' },
+      { who: 'velvet', text: 'Ruler of Haven! What a kingdom you are building.' },
       { who: 'velvet', text: 'Farms. A market. A castle that keeps getting taller. VYBE has been watching.' },
       { who: 'velvet', text: 'We would like to invest in you. Have you heard of Flavoured Air?' },
       { who: 'velvet', text: 'Bubblegum. Mango Ice. Blue Razz. It just helps people have fun.' },
@@ -58,7 +58,7 @@ export const SEASONS: SeasonContent[] = [
       { id: 'inside', ask: "What's actually in it?", reply: [{ who: 'velvet', text: 'Flavour! And fun!' }, { who: 'narrator', text: 'Send your scouts to find out.' }], scouts: true },
     ],
     acceptLabel: 'Deal. My people deserve some fun.',
-    declineLabel: 'No. Not in Clearhaven.',
+    declineLabel: 'No. Not in Haven.',
     thanks: [
       { who: 'velvet', text: 'Wonderful! Your people will thank you.' },
       { who: 'bram', text: 'Fun for everyone!' },
@@ -105,7 +105,7 @@ export const SEASONS: SeasonContent[] = [
     intro: [
       { who: 'velvet', text: 'Hear ye! Have you heard Lyra, the most famous bard in the land?' },
       { who: 'velvet', text: 'She sings about VYBE in every town square. Everyone who is anyone has a cloud.' },
-      { who: 'velvet', text: "Even Sir Gale, the champion! Don't let Clearhaven be the only kingdom left out." },
+      { who: 'velvet', text: "Even Sir Gale, the champion! Don't let Haven be the only kingdom left out." },
       { who: 'bram', text: 'If Sir Gale does it, ruler...' },
     ],
     questions: [
@@ -134,12 +134,12 @@ export const EMISSARY_NAME = 'Velvet, envoy of VYBE';
 
 /** Your steward comments as things change. They never notice the problem. */
 export const STEWARD: Record<string, string> = {
-  welcome: 'Welcome, ruler! Clearhaven is small, but it is ours. Tap the glowing plot to build a farm.',
+  welcome: 'Welcome, ruler! Haven is small, but it is ours. Tap the glowing plot to build a farm.',
   'q-collect': 'Your farm is earning! Tap the coins to put them in the treasury.',
   'q-house': 'More people means more help. Build a house.',
   'q-market': 'A market will bring in more coins.',
   'q-tower': 'Every kingdom needs eyes on the road from the docks. Build a watchtower.',
-  'q-castle': 'Clearhaven is growing. Level up your castle!',
+  'q-castle': 'Haven is growing. Level up your castle!',
   ship: 'A ship with pink sails is coming in. Someone wants to meet you.',
   buzz: 'The people love the clouds! Everyone is smiling.',
   more: 'They are popping to the well a lot more now. Must be the new flavour.',
@@ -156,20 +156,20 @@ export const STEWARD: Record<string, string> = {
   through: 'A peddler got through and sold clouds to someone new. Another person is hooked.',
   held: 'Not one peddler got through tonight!',
   easier: 'They are getting their old selves back. Look at the square.',
-  clear: 'Clear skies over Clearhaven.',
+  clear: 'Clear skies over Haven.',
   slow: 'Coins are down a bit, ruler. Probably the weather.',
   walkout: 'Someone left the Healer\'s House. Nobody checked on them, so they went back to the clouds.',
   cured: 'Someone is back to work, feeling like themselves again!',
   checkup: 'A patient needs a check-up at the Healer\'s House.',
   patient: 'Someone has come to the Healer\'s House. Tap it to examine them.',
-  peace: 'Peace, for now. Grow Clearhaven. VYBE always comes back with something new.',
+  peace: 'Peace, for now. Grow Haven. VYBE always comes back with something new.',
   caravan: 'A pink wagon is coming up the road. VYBE is back.',
-  wall: 'The new palisade is up! More land for Clearhaven.',
+  wall: 'The new palisade is up! More land for Haven.',
 };
 
 /** What citizens say when you tap them, by how they're doing. Mirrors Josh. */
 export const CHATTER: Record<string, string[]> = {
-  normal: ['Lovely day, ruler!', 'The market is busy today.', 'Have you seen the new houses?', 'Long live Clearhaven!', 'Fresh bread at the farm!'],
+  normal: ['Lovely day, ruler!', 'The market is busy today.', 'Have you seen the new houses?', 'Long live Haven!', 'Fresh bread at the farm!'],
   buzz: ['Mango Ice hits different!', "Everyone's at the well. Come on!", "Just one more. It's free!", 'This is so fun.'],
   more: ['Just popping to the well again.', "It doesn't feel like it used to.", 'I only have it with my mates. Mostly.', 'One more and I will get back to work.'],
   grumpy: ["Where's the cloud cart?!", "Leave me alone. I'm fine.", "I can't focus on anything.", "Don't talk to me till I've had a cloud."],

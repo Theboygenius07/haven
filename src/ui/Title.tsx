@@ -10,7 +10,7 @@ export function Title({ game, progress, failed }: { game: Game; progress: number
         <div className="crest">
           <BIcon kind="castle" size={120} />
         </div>
-        <h1>Clearhaven</h1>
+        <h1>Haven</h1>
         <p className="tag">Build your kingdom. Keep your people well.</p>
         {failed ? (
           <p className="hint">The 3D world couldn't load on this device.</p>

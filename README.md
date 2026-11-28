@@ -1,8 +1,8 @@
-# Clearhaven
+# Haven
 
 A kingdom-building game about how vaping takes hold, for pupils aged 11 to 16. Built for the Beat Modules x CompSoc hackathon, **Challenge 01: Vaping (Josh, 14)**.
 
-You rule Clearhaven, a small walled town. You build farms, houses and a market, and collect coins. Then Velvet, the envoy of a company called VYBE, arrives. VYBE has seen your kingdom growing and wants to "invest" by giving your people Flavoured Air. Before you decide, the game stops to show what Flavoured Air really is: a vape. From then on, the game is about noticing what it does to your people, and taking your kingdom back.
+You rule Haven, a small walled town. You build farms, houses and a market, and collect coins. Then Velvet, the envoy of a company called VYBE, arrives. VYBE has seen your kingdom growing and wants to "invest" by giving your people Flavoured Air. Before you decide, the game stops to show what Flavoured Air really is: a vape. From then on, the game is about noticing what it does to your people, and taking your kingdom back.
 
 The game assumes pupils may not know what a vape is, and teaches it.
 
@@ -48,7 +48,7 @@ The player's best "acted on day N" is kept on the device so they can try to beat
 
 ## What keeps it playable
 
-These games are often criticised for long timers, endless grind, battles that play themselves and towns that feel empty. Clearhaven avoids each one:
+These games are often criticised for long timers, endless grind, battles that play themselves and towns that feel empty. Haven avoids each one:
 - Building is instant.
 - One season tells a whole story in about 8 minutes.
 - You can tap peddlers to fire arrows at night.

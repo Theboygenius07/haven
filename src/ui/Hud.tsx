@@ -141,7 +141,7 @@ export function EndBanner({ game }: { game: Game }) {
   return (
     <div className="end-banner" role="dialog" aria-label="The story ends">
       <div className="eb-icon" aria-hidden>{clear ? '🌤️' : '📜'}</div>
-      <h2>{clear ? 'Clear skies over Clearhaven' : `Day ${day(s.hour)}: the story so far`}</h2>
+      <h2>{clear ? 'Clear skies over Haven' : `Day ${day(s.hour)}: the story so far`}</h2>
       <p>{clear ? 'Your people are back to their old selves.' : 'Let\'s look at what happened to your kingdom.'}</p>
       <button className="btn primary" onClick={() => game.finish()}>
         Read the Chronicle

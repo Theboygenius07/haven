@@ -531,7 +531,7 @@ export class Game {
   }
 
   // ---------- saving (Kingdom mode only; stays on this device) ----------
-  static SAVE_KEY = 'clearhaven.kingdom.v1';
+  static SAVE_KEY = 'haven.kingdom.v1';
   save() {
     if (this.state.mode !== 'kingdom') return;
     try {
