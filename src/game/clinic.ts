@@ -128,7 +128,7 @@ export const CARE: CarePlan[] = [
   },
 ];
 
-export const NAMES = ['Ada', 'Josh', 'Mira', 'Finn', 'Zara', 'Kai', 'Leo', 'Nia', 'Sam', 'Ivy', 'Omar', 'Rosa', 'Theo', 'Amir', 'Bea'];
+export const NAMES = ['Ada', 'Tobi', 'Mira', 'Finn', 'Zara', 'Kai', 'Leo', 'Nia', 'Sam', 'Ivy', 'Omar', 'Rosa', 'Theo', 'Amir', 'Bea'];
 
 export interface Patient {
   id: number;

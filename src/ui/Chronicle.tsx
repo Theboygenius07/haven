@@ -168,7 +168,7 @@ export function Chronicle({ game }: { game: Game }) {
                 Healer's House: <b>{s.clinic.helped}</b> helped · causes found first time: <b>{s.clinic.firstTry} of {s.clinic.found}</b>
               </p>
             )}
-            {s.nights > 0 && (
+            {s.battles > 0 && (
               <p>
                 Peddlers stopped: <b>{s.stopped}</b> · got through: <b>{s.through}</b>
               </p>

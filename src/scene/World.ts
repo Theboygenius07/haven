@@ -8,8 +8,7 @@ import { ModelName, model } from './assets';
 import { PINK, makeBuilding } from './buildings';
 import { ArmyView } from './army';
 import { Arrows, Puffs, softTexture } from './fx';
-import { JOSH_GREEN, addCap, animateWalk, makeBadge, makePerson } from './people';
-import { JOSH_ID } from '../game/content';
+import { animateWalk, makeBadge, makePerson } from './people';
 
 interface Walker {
   g: THREE.Group;
@@ -723,9 +722,7 @@ export class World {
       const id = this.walkers.length;
       const c = s.citizens[id];
       const home = plotById(c.home);
-      const isJosh = id === JOSH_ID;
-      const g = makePerson(isJosh ? { shirt: JOSH_GREEN, seed: 1 } : { seed: id * 13 + 5 });
-      if (isJosh) addCap(g);
+      const g = makePerson({ seed: id * 13 + 5 });
       const grumpy = makeBadge('😠');
       const happy = makeBadge('😄');
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), new THREE.MeshBasicMaterial());

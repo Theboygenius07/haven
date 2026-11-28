@@ -37,7 +37,7 @@ export function playGoals(s: State): Quest[] {
     ];
   }
   return [
-    { id: 'guard', text: 'Defend the gate when the Legion comes', plot: built(s, 'barracks') ? undefined : 'barracks', done: (st) => st.nights > 0 && !st.battle, reward: 0 },
+    { id: 'guard', text: 'Defend the gate when the Legion comes', plot: built(s, 'barracks') ? undefined : 'barracks', done: (st) => st.battles > 0 && !st.battle, reward: 0 },
     { id: 'checkups', text: 'Do check-ups at the Healer\'s House', plot: 'healer', done: (st) => st.clinic.checks >= 3, reward: 0 },
     { id: 'cure', text: 'Get everyone off the clouds', done: (st) => st.citizens.every((c) => !c.hooked), reward: 0 },
   ];

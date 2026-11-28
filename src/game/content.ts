@@ -139,7 +139,6 @@ export const STEWARD: Record<string, string> = {
   'q-house': 'More people means more help. Build a house.',
   'q-market': 'A market will bring in more coins.',
   'q-tower': 'Every kingdom needs eyes on the road. Build a watchtower.',
-  'josh-intro': 'See the lad in the green hoodie? That is Josh. He is 14 and plays football every day.',
   'q-castle': 'Haven is growing. Level up your castle!',
   ship: 'A ship with pink sails is coming in. Someone wants to meet you.',
   buzz: 'The people love the clouds! Everyone is smiling.',
@@ -148,9 +147,9 @@ export const STEWARD: Record<string, string> = {
   paying: 'VYBE wants paying now. Only a few coins. Where\'s the harm?',
   auto: 'I set up a standing order with VYBE. Now you don\'t have to decide each morning!',
   denial: 'We\'re not hooked, ruler. We could stop any time we wanted.',
-  skipped: "VYBE won't like that, ruler. Their Cloud Legion will march tonight. Train your army!",
+  skipped: "VYBE won't like that, ruler. Their Cloud Legion is coming. Train your army!",
   broke: 'The treasury is too low to pay VYBE. There will be no clouds today.',
-  closed: 'Done. VYBE is furious. Their peddlers will come up the road at night. And our people will feel it for a few days.',
+  closed: 'Done. VYBE is furious. Their Cloud Legion will keep coming. And our people will feel it for a few days.',
   withdrawal: 'The first days are the hardest. It gets easier each day.',
   support: 'A Healer\'s House would help them. So would something else to do, like a Games Field.',
   raid: 'The Cloud Legion is marching up the road! To the gate!',
@@ -314,19 +313,3 @@ export const ANGLES = {
   friends: { icon: '👫', title: 'Friends', real: 'Cravings can make people snappy with the people they care about.', source: 'NHS' },
   town: { icon: '🌍', title: 'Town', real: 'Single-use vapes were banned in the UK from June 2025, partly because so many were being thrown away.', source: 'gov.uk' },
 };
-
-/** Josh, 14, from the brief, lives in Haven. He is citizen 1. */
-export const JOSH_ID = 1;
-
-/** What Josh says as each sign of dependence shows up. Mirrors the brief. */
-export const JOSH: Record<string, string> = {
-  buzz: 'Tried a Mango Ice with my mates. It is actually really nice!',
-  paying: 'Bought my own today. It is only a few coins.',
-  more: 'I have been having more lately. Even when I am on my own.',
-  grumpy: 'Ran out last night and snapped at everyone. Did not mean to.',
-  auto: 'I am not addicted. I just like it. I did not even notice I had picked it up.',
-  patient: 'I did not think it would get this bad.',
-  cured: 'Feels good to just play football again. Thanks for not giving up on me.',
-};
-
-export type Voice = 'bram' | 'josh';

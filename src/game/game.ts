@@ -10,7 +10,6 @@ import { ActiveBoost, boostById, boostTotal, farmMultiplier } from './shop';
 import { DRILL_CARDS } from './drill';
 import { CHECK_CARDS, CHECK_EVERY, CHECK_GAIN, CHECK_GRACE, ClinicState, InCare, Organ, SymptomId, clinicSupport, diagnose, makePatient, newClinic, symptomsFor, treat } from './clinic';
 import { broken, crateAt } from './inspect';
-import { JOSH, JOSH_ID, Voice } from './content';
 
 export type Phase = 'title' | 'build' | 'offer' | 'play' | 'end';
 /** Season: one short story (a lesson). Kingdom: a saved kingdom you come back to. */
@@ -88,8 +87,8 @@ export interface State {
     paid: number;
     /** A restock waiting for your answer, with its price. */
     pending: { price: number } | null;
-    /** You turned VYBE down today: they'll send peddlers tonight. */
-    angry: boolean;
+    /** When the Cloud Legion attacks next (game hour), once VYBE is angry. */
+    attackAt: number | null;
   };
   /** Tonight's battle against the Cloud Legion, while it's on. */
   battle: BattleState | null;
@@ -107,7 +106,8 @@ export interface State {
   inspected: { done: number; right: number };
   clinic: ClinicState;
   boosts: ActiveBoost[];
-  nights: number;
+  /** Battles fought this season. */
+  battles: number;
   stopped: number;
   through: number;
   upgrades: { bows: number; spears: number; shields: number };
@@ -116,8 +116,8 @@ export interface State {
   /** What the clouds have done to Haven so far, from every angle. */
   effects: Effects;
   /** The line on screen now, and the ones waiting to be said. */
-  steward: { key: string; text: string; n: number; who: Voice } | null;
-  lines: { key: string; text: string; who: Voice }[];
+  steward: { key: string; text: string; n: number } | null;
+  lines: { key: string; text: string }[];
   said: string[];
   ending: 'clear' | 'time' | null;
 }
@@ -154,7 +154,7 @@ export function newState(mode: Mode = 'season'): State {
       skipped: 0,
       paid: 0,
       pending: null,
-      angry: false,
+      attackAt: null,
     },
     battle: null,
     army: { spear: 0, archer: 0, rider: 0 },
@@ -166,7 +166,7 @@ export function newState(mode: Mode = 'season'): State {
     inspected: { done: 0, right: 0 },
     clinic: newClinic(),
     boosts: [],
-    nights: 0,
+    battles: 0,
     stopped: 0,
     through: 0,
     upgrades: { bows: 0, spears: 0, shields: 0 },
@@ -306,7 +306,6 @@ export class Game {
       if (p) p.done = true;
       s.clinic.cured++;
       s.coins += 15;
-      if (w.citizenId === JOSH_ID) this.say('josh-cured');
       this.fx.push({ type: 'cured', citizenId: w.citizenId });
       this.say('cured', true);
     }
@@ -320,7 +319,7 @@ export class Game {
     return [
       { label: 'Get everyone off the clouds', done: s.dep.active && hooked === 0 && s.dep.closedAtH !== null, progress: s.dep.active ? `${hooked} hooked` : '' },
       { label: "Help 3 people at the Healer's House", done: s.clinic.cured >= 3, progress: `${Math.min(3, s.clinic.cured)}/3` },
-      { label: 'Let no more than 1 enemy through', done: s.nights > 0 && s.through <= 1, progress: s.nights ? `${s.through} through` : 'no battles yet' },
+      { label: 'Let no more than 1 enemy through', done: s.battles > 0 && s.through <= 1, progress: s.battles ? `${s.through} through` : 'no battles yet' },
     ];
   }
 
@@ -472,7 +471,7 @@ export class Game {
       }
     } else {
       s.dep.skipped++;
-      s.dep.angry = true;
+      s.dep.attackAt ??= s.hour + 5;
       this.say('skipped', true);
     }
     s.dep.pending = null;
@@ -489,6 +488,7 @@ export class Game {
     const s = this.state;
     if (!s.dep.active || s.dep.closedAtH !== null) return;
     s.dep.closedAtH = s.hour;
+    s.dep.attackAt ??= s.hour + 4;
     s.dep.standingOrder = false;
     s.dep.pending = null;
     s.dep.s.supply = 0;
@@ -541,7 +541,7 @@ export class Game {
       battle: null,
       report: null,
       clinic: keep.clinic,
-      nights: 0,
+      battles: 0,
       stopped: 0,
       through: 0,
       signs: keep.signs,
@@ -698,10 +698,11 @@ export class Game {
     }
     const before = s.hour;
     let hours = dt / TUNE.hourSeconds;
-    // A battle holds the night: dawn doesn't come until it's over.
-    if (s.battle && clock(s.hour) >= TUNE.nightEnd - 1 && clock(s.hour) < TUNE.nightStart) hours = 0;
+    // Time stands still during a battle, so nothing else interrupts it.
+    if (s.battle) hours = 0;
     s.hour += hours;
     this.crossed(before, s.hour);
+    this.maybeAttack();
     this.stepDep(hours);
     this.stepBattle(dt);
     this.sample();
@@ -753,12 +754,7 @@ export class Game {
       return (from < target && to >= target) || (from < target + 24 && to >= target + 24);
     };
     if (passed(TUNE.restockHour) && s.dep.active && s.dep.closedAtH === null) this.morningRestock();
-    if (passed(TUNE.nightStart) && (s.dep.closedAtH !== null || s.dep.angry) && !s.battle) {
-      s.battle = startBattle(this.battleSetup(), s.nights);
-      s.nights++;
-      s.dep.angry = false;
-      this.say('raid', true);
-    }
+
     if (passed(12) && s.signs.auto !== null && !s.said.includes('denial') && day(s.hour) > day(s.signs.auto)) this.say('denial');
     if (passed(12) && s.dep.closedAtH !== null) {
       if (!this.state.buildings.healer || !this.state.buildings.field) this.say('support');
@@ -859,14 +855,12 @@ export class Game {
     c.nextIn -= hours;
     if (c.nextIn > 0 || this.waiting().length >= 3) return;
     const busy = new Set(c.patients.map((p) => p.citizenId));
-    const josh = s.citizens[JOSH_ID];
-    const who = josh?.hooked && !busy.has(JOSH_ID) ? josh : s.citizens.find((x) => x.hooked && !busy.has(x.id));
+    const who = s.citizens.find((x) => x.hooked && !busy.has(x.id));
     if (!who) return;
     const d = s.dep.s;
     makePatient(c, who.id, symptomsFor(d.tol, d.craving, d.buzz, supplyOn, who.id + c.nextId));
     c.nextIn = 6;
     this.say('patient');
-    if (who.id === JOSH_ID) this.say('josh-patient');
   }
 
   /** What you bring to a battle: troops, towers, the gate and upgrades. */
@@ -936,11 +930,22 @@ export class Game {
     return { crate, reasons, right };
   }
 
-  /** What the scouts say is coming tonight, if VYBE is angry. */
-  scoutReport(): Partial<Record<Enemy, number>> | null {
+  /** What the scouts say is coming next, and in how many hours, once VYBE is angry. */
+  scoutReport(): { wave: Partial<Record<Enemy, number>>; inHours: number } | null {
     const s = this.state;
-    if (s.battle || !(s.dep.angry || s.dep.closedAtH !== null)) return null;
-    return waveSummary(s.nights);
+    if (s.battle || s.dep.attackAt === null) return null;
+    return { wave: waveSummary(s.battles), inHours: Math.max(0, Math.ceil(s.dep.attackAt - s.hour)) };
+  }
+
+  /** The Cloud Legion attacks when it's due, day or night. */
+  private maybeAttack() {
+    const s = this.state;
+    if (s.battle || s.dep.attackAt === null || s.hour < s.dep.attackAt) return;
+    s.battle = startBattle(this.battleSetup(), s.battles);
+    s.battles++;
+    // Once the well is shut, VYBE keeps coming back about every half a day.
+    s.dep.attackAt = s.dep.closedAtH !== null ? s.hour + 14 : null;
+    this.say('raid', true);
   }
   closeReport() {
     this.state.report = null;
@@ -999,7 +1004,7 @@ export class Game {
   private checkEnd(): boolean {
     const s = this.state;
     if (s.ending) return false;
-    if (s.dep.closedAtH !== null && s.nights > 0 && !s.battle && this.hookedCount() === 0) {
+    if (s.dep.closedAtH !== null && s.battles > 0 && !s.battle && this.hookedCount() === 0) {
       s.ending = 'clear';
       this.say('clear', true);
       return true;
@@ -1021,7 +1026,6 @@ export class Game {
       s.questIndex++;
       const next = BUILD_QUESTS[s.questIndex];
       if (next) this.say(`q-${next.id}`);
-      if (q.id === 'market') this.say('josh-intro');
     }
     if (s.questIndex >= BUILD_QUESTS.length && s.shipAt === null) {
       s.shipAt = 2.5;
@@ -1043,24 +1047,19 @@ export class Game {
   private sign(id: SignId): boolean {
     if (this.state.signs[id] !== null) return false;
     this.state.signs[id] = this.state.hour;
-    this.joshSays(id);
     return true;
   }
 
-  /**
-   * Queue a line. Keys starting "josh-" are Josh speaking; the rest are Bram.
-   * Lines show one at a time so none get lost.
-   */
+  /** Queue one of Bram's lines. They show one at a time so none get lost. */
   private say(key: string, repeat = false) {
     const s = this.state;
     if (!repeat && s.said.includes(key)) return;
     if (!s.said.includes(key)) s.said.push(key);
-    const josh = key.startsWith('josh-') && key !== 'josh-intro';
-    const text = josh ? JOSH[key.slice(5)] : STEWARD[key];
+    const text = STEWARD[key];
     if (!text) return;
     // A newer tutorial hint replaces an older one that hasn't been shown yet.
     if (key.startsWith('q-')) s.lines = s.lines.filter((l) => !l.key.startsWith('q-'));
-    s.lines.push({ key, text, who: josh ? 'josh' : 'bram' });
+    s.lines.push({ key, text });
     if (!s.steward || this.lineAge > 1.2) this.nextLine();
   }
   private lineAge = 0;
@@ -1071,10 +1070,7 @@ export class Game {
     s.steward = { ...l, n: (s.steward?.n ?? 0) + 1 };
     this.lineAge = 0;
   }
-  /** Josh speaks when a sign of dependence first shows up, if he's hooked. */
-  private joshSays(key: string) {
-    if (this.state.citizens[JOSH_ID]?.hooked) this.say(`josh-${key}`);
-  }
+
 }
 
 export { SIGN_ORDER };

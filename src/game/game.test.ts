@@ -116,7 +116,7 @@ describe('the whole game', () => {
     g.build('field');
     g.closeSupply();
     run(g, TUNE.hourSeconds * 24 * 5, () => true);
-    expect(g.state.nights).toBeGreaterThan(0);
+    expect(g.state.battles).toBeGreaterThan(0);
     expect(g.state.ending).toBe('clear');
     expect(day(g.state.hour)).toBeLessThan(TUNE.lastDay);
   });
@@ -219,13 +219,13 @@ describe('the ward', () => {
     expect(g.state.citizens[w.citizenId].hooked).toBe(false);
   });
 
-  it('turning VYBE down brings an attack that night', () => {
+  it('turning VYBE down brings an attack within hours', () => {
     const g = new Game();
     playTutorial(g);
     g.decide('accept');
     run(g, TUNE.hourSeconds * 40, () => false);
     expect(g.state.dep.skipped).toBeGreaterThan(0);
-    expect(g.state.nights).toBeGreaterThan(0);
+    expect(g.state.battles).toBeGreaterThan(0);
   });
 });
 
@@ -259,20 +259,5 @@ describe('spot the illegal vape', () => {
     expect(b?.right).toBe(false);
     expect(g.state.coins).toBe(coins + 8);
     expect(g.inspect(true)).toBeNull();
-  });
-});
-
-describe('Josh', () => {
-  it('speaks when the first sign shows, and is the first patient', () => {
-    const g = new Game();
-    playTutorial(g);
-    g.decide('decline'); // young people get hooked anyway, and Josh is young
-    expect(g.state.citizens[1].hooked).toBe(true);
-    g.state.coins = 1000;
-    g.build('healer');
-    run(g, TUNE.hourSeconds * 12, () => true);
-    expect(g.state.said).toContain('josh-buzz');
-    expect(g.state.clinic.patients[0]?.citizenId).toBe(1);
-    expect(g.state.clinic.patients[0]?.name).toBe('Josh');
   });
 });

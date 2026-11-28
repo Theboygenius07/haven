@@ -13,12 +13,13 @@ const counterFor = (e: Enemy) => (Object.keys(TROOPS) as Troop[]).find((t) => TR
 /** What's coming tonight, and what beats it. Shown during the day once VYBE is angry. */
 export function ScoutReport({ game, onTrain }: { game: Game; onTrain: () => void }) {
   useGame(game);
-  const wave = game.scoutReport();
-  if (!wave) return null;
+  const report = game.scoutReport();
+  if (!report) return null;
+  const { wave, inHours } = report;
   return (
     <div className="scout-report" role="status">
       <div className="sr-head">
-        <span aria-hidden>🔭</span> <b>Scouts report: the Cloud Legion marches tonight</b>
+        <span aria-hidden>🔭</span> <b>Scouts report: the Cloud Legion attacks {inHours <= 1 ? 'any moment' : `in ${inHours} hours`}</b>
       </div>
       <div className="sr-row">
         {(Object.keys(wave) as Enemy[]).map((e) => {

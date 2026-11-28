@@ -19,3 +19,4 @@
 .report-btn span { font-size: 28px; line-height: 1; }
 .report-btn b { font-weight: 400; }
 .report-btn:active { transform: scale(0.93); }
+.steward .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 50%; }
