@@ -2,7 +2,9 @@
 
 A kingdom-building game about how vaping takes hold, for pupils aged 11 to 16. Built for the Beat Modules x CompSoc hackathon, **Challenge 01: Vaping (Josh, 14)**.
 
-You rule Clearhaven, a small walled town. You build farms, houses and a market, and collect coins. Then VYBE arrives with a free gift for your people, and the game becomes about noticing what that gift does to them.
+You rule Clearhaven, a small walled town. You build farms, houses and a market, and collect coins. Then Velvet, the envoy of a company called VYBE, arrives. VYBE has seen your kingdom growing and wants to "invest" by giving your people Flavoured Air. Before you decide, the game stops to show what Flavoured Air really is: a vape. From then on, the game is about noticing what it does to your people, and taking your kingdom back.
+
+The game assumes pupils may not know what a vape is, and teaches it.
 
 ## Run it
 
@@ -21,8 +23,9 @@ Knowing vaping is harmful doesn't change what Josh does. Josh liked the flavours
 
 | Brief skill | What the player does |
 |---|---|
+| **What a vape is** (foundation) | Before deciding on VYBE's offer, pupils explore an illustrated vape by tapping its 4 parts: mouthpiece, tank (what's in the liquid), heater coil and battery. They then see 4 facts: nicotine is addictive, flavours make it look harmless, it's less harmful than smoking but not harmless, and selling to under-18s is illegal. "In real life" notes throughout link the kingdom to the real world. |
 | **How nicotine dependence develops** | If your people take VYBE's clouds, the kingdom runs on a model of dependence: a buzz, then tolerance (each cloud does less and "normal" sinks), cravings when it runs out, a price that rises, and finally a standing order that switches itself on. Your coins and your people's mood depend on spotting this and acting. Your steward keeps saying "we're fine". |
-| **Effects of vaping on the body** | Hooked citizens come to the Healer's House with symptoms. You examine a 3D body and find the cause: lungs, mouth and throat, heart or brain. Wrong guesses get a hint, and you try again. You then follow one cloud from the lungs, into the blood and to the brain within seconds. The brain grows extra receptors as tolerance builds, so the same cloud lights up less. |
+| **Effects of vaping on the body** | Citizens start working slower, and Bram says it's "probably the weather". Patients come to the Healer's House, or you can send people you notice coughing there. They look fine until you X-ray them: a scan beam reveals the skeleton and organs, and the sore ones glow. You tap organs to zoom in and learn each body system (lungs, mouth and throat, heart, brain, liver), and find the cause of each symptom. Wrong guesses get a hint, and you try again. Then you follow one cloud into the lungs, the blood and the brain. The brain grows extra receptors as tolerance builds, so the same cloud lights up less. |
 | **Assessing risk with unreliable information** | Before deciding on VYBE's offer you can only send 2 scouts to 4 sources (VYBE's label, a tester, your own scouts, the small print). You judge whether to trust each one before you're told. |
 | **Challenging what feels normal** | VYBE says every kingdom has one. Players guess first, then see the real figure: 8 in 10 never have. This mirrors real UK data (ASH 2026). |
 
@@ -43,10 +46,22 @@ The Chronicle at the end shows:
 
 The player's best "acted on day N" is kept on the device so they can try to beat it. A teacher can compare a first and second play-through. Nothing leaves the browser.
 
+## What keeps it playable
+
+These games are often criticised for long timers, endless grind, battles that play themselves and towns that feel empty. Clearhaven avoids each one:
+- Building is instant.
+- One season tells a whole story in about 8 minutes.
+- You can tap peddlers to fire arrows at night.
+- You can tap any citizen to hear how they're doing. Their lines change as they get hooked ("Mango Ice hits different!", then "Doesn't feel like it used to", then "Leave me alone, I'm fine"), and you can send them to the healer.
+- A shop has buildings, power-ups and a Healer's shelf of real craving supports (something to chew, keeping busy, talking to someone).
+- Optional auto-collect.
+
 ## Two modes
 
 - **One season (about 8 minutes):** the lesson. Build, decide on the offer, live with the result, take your kingdom back, then read the Chronicle.
-- **My kingdom (long):** your kingdom is saved on the device. Each new season VYBE comes back with a different trick: a free gift, "nicotine-free" clouds, then a paid bard who says everyone does it. You can move your palisade outwards to claim more land.
+- **My kingdom (long):** your kingdom is saved on the device. Each new season VYBE comes back with a different trick: a free gift, "nicotine-free" clouds (in real tests, 1 in 8 contained nicotine), then a paid bard who says everyone does it.
+
+In both modes you can move your wooden walls outwards to claim more land.
 
 ## Accessibility
 
