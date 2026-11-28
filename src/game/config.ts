@@ -85,8 +85,8 @@ export const PLOTS: Plot[] = [
 /** The palisade rings. Kingdom mode can move the wall out to claim more land. */
 export const WALLS = [
   { r: 12.4, cost: 0 },
-  { r: 16.4, cost: 150 },
-  { r: 20.4, cost: 320 },
+  { r: 16.4, cost: 120 },
+  { r: 20.4, cost: 260 },
 ];
 /** Where the gate stands for a given wall level (1, 2 or 3). */
 export const gateZ = (wall: number) => WALLS[Math.max(0, Math.min(WALLS.length, wall) - 1)].r;

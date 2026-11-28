@@ -32,6 +32,7 @@ export function playGoals(s: State): Quest[] {
       { id: 'patient', text: 'Examine a patient there', plot: 'healer', done: (st) => st.clinic.helped > 0, reward: 15 },
       { id: 'grow', text: 'Build more houses', plot: nextFree(s, ['house2', 'house3', 'house4']), done: (st) => countKind(st, 'house') >= 3, reward: 15 },
       { id: 'barracks', text: 'Build a barracks to guard the gate', plot: 'barracks', done: (st) => built(st, 'barracks'), reward: 10 },
+      { id: 'expand', text: 'Move your walls out for more room', plot: 'castle', done: (st) => st.wall >= 2, reward: 20 },
     ];
   }
   return [

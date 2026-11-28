@@ -403,7 +403,7 @@ export class Game {
   canExtendWall(): boolean {
     const s = this.state;
     const next = WALLS[s.wall];
-    return s.mode === 'kingdom' && !!next && s.buildings.castle.level > s.wall && s.coins >= next.cost && s.phase === 'play';
+    return !!next && s.buildings.castle.level > s.wall && s.coins >= next.cost && s.phase === 'play';
   }
   extendWall() {
     const s = this.state;

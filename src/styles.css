@@ -460,3 +460,4 @@ h1, h2, .display { font-family: 'Lilita One', 'Nunito', system-ui, sans-serif; f
 .rs-face { width: 84px; height: 84px; object-fit: contain; margin: -18px 0 -8px -6px; }
 .chatter .bubble.tapped { pointer-events: auto; }
 .chatter .bubble .refer { display: block; margin: 6px auto 0; border: 0; border-radius: 999px; background: var(--green); color: #fff; font-weight: 800; font-size: 13px; padding: 6px 12px; }
+.item.expand { background: #f1f6e6; outline: 2px dashed #9cc46f; }

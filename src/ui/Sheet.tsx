@@ -55,7 +55,7 @@ export function Sheet({ game, plot, onClose, onExamine }: { game: Game; plot: st
             Level up to {b.level + 1} · <Coin /> {cost}
           </button>
         )}
-        {b.kind === 'castle' && s.mode === 'kingdom' && s.wall < WALLS.length && (
+        {b.kind === 'castle' && s.wall < WALLS.length && (
           <div className="wall-up">
             <div>
               <b>Move the palisade out</b>

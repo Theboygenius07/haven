@@ -168,13 +168,18 @@ describe('kingdom mode', () => {
     expect(g.state.phase).toBe('offer');
   });
 
-  it('season mode cannot move the wall', () => {
+  it('the wall needs a bigger castle before it can move out again', () => {
     const g = new Game();
     playTutorial(g);
     g.decide('decline');
     g.state.coins = 1000;
     g.extendWall();
-    expect(g.state.wall).toBe(1);
+    expect(g.state.wall).toBe(2);
+    g.extendWall();
+    expect(g.state.wall).toBe(2);
+    g.build('castle');
+    g.extendWall();
+    expect(g.state.wall).toBe(3);
   });
 });
 

@@ -2,7 +2,7 @@
 // Every item says what it does in one short line.
 
 import { useState } from 'react';
-import { KINDS, Kind, TUNE } from '../game/config';
+import { KINDS, Kind, TUNE, WALLS } from '../game/config';
 import type { Game } from '../game/game';
 import { BOOSTS } from '../game/shop';
 import { BIcon } from './BIcon';
@@ -45,6 +45,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
         </div>
 
         <div className="shop-grid">
+          {tab === 'build' && <Expand game={game} />}
           {tab === 'build' &&
             BUILDABLE.map((kind) => {
               const plot = game.freePlotFor(kind);
@@ -75,7 +76,7 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
                       )}
                     </button>
                   ) : (
-                    <span className="sold">{s.mode === 'kingdom' ? 'No room. Move the palisade out.' : 'No room left'}</span>
+                    <span className="sold">{s.wall < WALLS.length ? 'No room. Expand your land first.' : 'No room left'}</span>
                   )}
                 </div>
               );
@@ -153,6 +154,37 @@ export function Boosts({ game }: { game: Game }) {
           </span>
         );
       })}
+    </div>
+  );
+}
+
+/** Move the wooden walls out to claim more land. */
+function Expand({ game }: { game: Game }) {
+  const s = useGame(game);
+  const next = WALLS[s.wall];
+  return (
+    <div className="item expand">
+      <span className="item-icon" aria-hidden>
+        🪵
+      </span>
+      <b>Expand your land</b>
+      <p>Move your wooden walls out. More room for houses, farms and markets.</p>
+      {!next ? (
+        <span className="sold">As big as it gets ✓</span>
+      ) : s.buildings.castle.level <= s.wall ? (
+        <span className="sold">Level up your castle first</span>
+      ) : (
+        <button
+          className="btn primary"
+          disabled={s.coins < next.cost}
+          onClick={() => {
+            game.extendWall();
+            sfx('build');
+          }}
+        >
+          <Coin /> {next.cost}
+        </button>
+      )}
     </div>
   );
 }
