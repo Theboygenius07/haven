@@ -277,3 +277,22 @@ describe('army space', () => {
     expect(g.kingdomLevel()).toBe(3);
   });
 });
+
+describe('demo jumps', () => {
+  it('reach every moment of the story', () => {
+    const g = new Game();
+    g.start();
+    g.demoJump('offer');
+    expect(g.state.phase).toBe('offer');
+    g.demoJump('hooked');
+    expect(g.hookedCount()).toBeGreaterThan(0);
+    g.demoJump('hospital');
+    expect(g.waiting().length).toBeGreaterThan(0);
+    g.demoJump('battle');
+    expect(g.state.battle).not.toBeNull();
+    const h = new Game();
+    h.start();
+    h.demoJump('end');
+    expect(h.state.phase).toBe('end');
+  });
+});

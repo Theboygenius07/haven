@@ -231,6 +231,11 @@ export default function App() {
         if (c === 'inspect') game.practiceCrates();
         setLearn(c);
       }}
+      onJump={(j) => {
+        setHub(false);
+        game.demoJump(j);
+        if (j === 'hospital') setSel('healer');
+      }}
     />
   ) : s.meet ? (
     <MeetEnemy game={game} />

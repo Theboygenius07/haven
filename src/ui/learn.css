@@ -15,3 +15,4 @@
 .explorer-side { display: grid; gap: var(--s3, 12px); align-content: start; }
 .explorer-caption { position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--surface); border-radius: var(--r-md, 12px); padding: 10px 14px; font-weight: 800; }
 @media (max-width: 760px) { .explorer-body { grid-template-columns: 1fr; } .explorer-canvas { min-height: 320px; } }
+.hub-jumps { display: flex; flex-wrap: wrap; gap: var(--s2, 8px); }

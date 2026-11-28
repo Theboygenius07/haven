@@ -639,6 +639,51 @@ export class Game {
     this.checkQuests();
     this.changed();
   }
+  /**
+   * Presenter tool: jump straight to a moment in the story, for demos.
+   * Each jump builds on the one before, so the state always makes sense.
+   */
+  demoJump(to: 'offer' | 'hooked' | 'hospital' | 'battle' | 'end') {
+    const s = this.state;
+    const toOffer = () => {
+      if (s.phase === 'build') this.skipTutorial();
+      if (s.phase === 'build' && s.shipAt !== null) s.shipAt = 0.01;
+      if (s.phase === 'build') this.tick(0.05);
+    };
+    const toHooked = (choice: 'accept' | 'decline') => {
+      toOffer();
+      if (this.state.phase === 'offer') this.decide(choice);
+      this.state.coins = Math.max(this.state.coins, 800);
+      for (const p of ['house2', 'house3', 'healer', 'barracks', 'tower2']) if (!this.state.buildings[p]) this.build(p);
+      if (this.state.dep.closedAtH === null && this.state.signs.more === null) this.fastForward(60);
+      this.state.coins = Math.max(this.state.coins, 800);
+    };
+    if (to === 'offer') {
+      if (s.phase !== 'build') this.start(s.mode, s.profile);
+      toOffer();
+    } else if (to === 'hooked') toHooked('accept');
+    else if (to === 'hospital') {
+      toHooked('accept');
+      const c = this.state.clinic;
+      if (!this.waiting().length) {
+        c.nextIn = 0;
+        this.fastForward(2);
+      }
+    } else if (to === 'battle') {
+      if (!this.state.dep.active) toHooked('decline');
+      for (const k of ['spear', 'spear', 'archer', 'archer', 'rider'] as Troop[]) this.train(k);
+      this.state.dep.attackAt = this.state.hour + 0.05;
+      this.fastForward(0.2);
+    } else {
+      toHooked('accept');
+      this.closeSupply();
+      this.state.ending = 'clear';
+      this.state.phase = 'end';
+    }
+    this.state.paused = false;
+    this.changed();
+  }
+
   /** Jump ahead a few game hours (answers restocks with yes). */
   fastForward(hours: number) {
     const s = this.state;

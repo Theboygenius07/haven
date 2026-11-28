@@ -7,6 +7,15 @@ import { useGame } from './useGame';
 import './learn.css';
 
 export type HubChoice = 'vape' | 'body' | 'drill' | 'inspect';
+export type DemoJump = 'offer' | 'hooked' | 'hospital' | 'battle' | 'end';
+
+const JUMPS: { id: DemoJump; label: string }[] = [
+  { id: 'offer', label: 'VYBE arrives' },
+  { id: 'hooked', label: 'Hooked kingdom' },
+  { id: 'hospital', label: 'Hospital' },
+  { id: 'battle', label: 'Battle' },
+  { id: 'end', label: 'The ending' },
+];
 
 const CARDS: { id: HubChoice; icon: IconName; title: string; text: string }[] = [
   { id: 'vape', icon: 'cloud', title: "What's in a vape?", text: 'Spin a 3D vape, take it apart and see what each part does.' },
@@ -15,7 +24,7 @@ const CARDS: { id: HubChoice; icon: IconName; title: string; text: string }[] = 
   { id: 'inspect', icon: 'search', title: 'Spot the illegal vape', text: 'Check vapes against the UK rules.' },
 ];
 
-export function Hub({ game, onPick, onClose }: { game: Game; onPick: (c: HubChoice) => void; onClose: () => void }) {
+export function Hub({ game, onPick, onJump, onClose }: { game: Game; onPick: (c: HubChoice) => void; onJump: (j: DemoJump) => void; onClose: () => void }) {
   useGame(game);
   return (
     <div className="modal-wrap">
@@ -35,6 +44,14 @@ export function Hub({ game, onPick, onClose }: { game: Game; onPick: (c: HubChoi
               </span>
               <b>{c.title}</b>
               <span>{c.text}</span>
+            </button>
+          ))}
+        </div>
+        <p className="ask">Demo: jump to</p>
+        <div className="hub-jumps">
+          {JUMPS.map((j, i) => (
+            <button key={j.id} className="btn" onClick={() => onJump(j.id)}>
+              {i + 1}. {j.label}
             </button>
           ))}
         </div>
