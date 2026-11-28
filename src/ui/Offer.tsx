@@ -10,6 +10,7 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
 import { VapeCard } from './VapeCard';
+import { Icon } from './Icon';
 
 const NAMES = { velvet: EMISSARY_NAME, bram: 'Bram, your steward', narrator: '' };
 
@@ -111,7 +112,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
             }}
             aria-label="Read aloud"
           >
-            🔊
+            <Icon name="speaker" />
           </button>
         )}
       </div>
@@ -119,7 +120,7 @@ export function Offer({ game, onDecided }: { game: Game; onDecided?: () => void 
       {atChoices && (
         <div className="choices">
           {C.questions.map((q) => (
-            <button key={q.id} className="choice ask" disabled={s.offer.asked.includes(q.id) && !q.scouts} onClick={() => (s.offer.asked.includes(q.id) && q.scouts ? setScouts(true) : ask(q))}>
+            <button key={q.id} className="choice q"disabled={s.offer.asked.includes(q.id) && !q.scouts} onClick={() => (s.offer.asked.includes(q.id) && q.scouts ? setScouts(true) : ask(q))}>
               <span aria-hidden>{q.scouts ? '🧭' : '❓'}</span> {q.ask}
             </button>
           ))}
@@ -144,11 +145,10 @@ function Scouts({ game, sources, onClose }: { game: Game; sources: Source[]; onC
       <div className="scouts-head">
         <b>Send your scouts</b>
         <span className="scouts-left">
-          {'🧭'.repeat(left)}
-          {'⚫'.repeat(2 - left)} {left} left
+          <span aria-hidden>🧭</span> {left} of 2 left
         </span>
         <button className="icon-btn small" onClick={onClose} aria-label="Back to the conversation">
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <div className="sources">

@@ -107,7 +107,7 @@ export function BattleReportCard({ game, onInspect }: { game: Game; onInspect: (
           <span className="report-icon" aria-hidden>
             {r.held ? '🏆' : '🌫️'}
           </span>
-          <div>
+          <div className="panel-title">
             <div className="who">Battle report</div>
             <h2>{r.held ? 'The gate held!' : 'Some of them got in'}</h2>
           </div>

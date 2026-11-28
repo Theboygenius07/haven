@@ -8,6 +8,7 @@ import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
+import { Icon } from './Icon';
 
 export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: number; onClose: () => void }) {
   const s = useGame(game);
@@ -38,7 +39,7 @@ export function CheckUp({ game, citizenId, onClose }: { game: Game; citizenId: n
           </div>
           {canSpeak() && (
             <button className="icon-btn small" onClick={() => speak([card.says, ...card.options.map((o) => o.text)])} aria-label="Read aloud">
-              🔊
+              <Icon name="speaker" />
             </button>
           )}
         </div>

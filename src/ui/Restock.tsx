@@ -26,7 +26,7 @@ export function Restock({ game }: { game: Game }) {
       <div className="restock" role="dialog" aria-label="Restock">
         <div className="rs-top">
           {portrait('velvet') ? <img className="rs-face" src={portrait('velvet')} alt="" /> : <span className="rs-icon"><BIcon kind={well ? 'well' : 'stall'} size={72} /></span>}
-          <div>
+          <div className="panel-title">
             <div className="who">Day {day(s.hour)}, morning</div>
             <h2>VYBE's cart is here</h2>
           </div>

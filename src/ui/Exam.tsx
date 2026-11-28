@@ -11,6 +11,7 @@ import { portrait } from '../scene/thumbs';
 import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { useGame } from './useGame';
+import { Icon } from './Icon';
 
 const STEPS = [
   { icon: '🌬️', text: 'Breathed in. The vapour goes deep into the lungs.' },
@@ -121,11 +122,11 @@ export function Exam({ game, patientId, onClose }: { game: Game; patientId: numb
           </div>
           {canSpeak() && (
             <button className="icon-btn small" onClick={read} aria-label="Read aloud">
-              🔊
+              <Icon name="speaker" />
             </button>
           )}
           <button className="icon-btn small" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 

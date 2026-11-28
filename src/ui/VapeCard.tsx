@@ -7,6 +7,7 @@ import { sfx } from './sound';
 import { canSpeak, speak } from './speech';
 import { VapePart, VapeView } from '../scene/VapeView';
 import './vape3d.css';
+import { Icon } from './Icon';
 
 export function VapeArt({ active, onPart }: { active?: string | null; onPart?: (id: string) => void }) {
   const hot = (id: string) => `vp ${active === id ? 'on' : ''} ${onPart ? 'tap' : ''}`;
@@ -86,17 +87,17 @@ export function VapeCard({ onDone }: { onDone: () => void }) {
   return (
     <div className="vape-card" role="dialog" aria-label="What is Flavoured Air?">
       <div className="vc-head">
-        <div>
+        <div className="panel-title">
           <div className="who">The royal tester explains</div>
           <h2>What is Flavoured Air?</h2>
         </div>
         {canSpeak() && (
           <button className="icon-btn small" onClick={() => speak([VAPE.realName, ...(part ? [part.label, part.text] : [])])} aria-label="Read aloud">
-            🔊
+            <Icon name="speaker" />
           </button>
         )}
       </div>
-      <p className="vc-real">🌍 {VAPE.realName}</p>
+      <p className="real vc-real">🌍 {VAPE.realName}</p>
       <div className="vc-body">
         <Vape3D active={active as VapePart | null} onPart={pick} />
         <div className="vc-side">

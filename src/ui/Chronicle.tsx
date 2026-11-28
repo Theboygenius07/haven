@@ -68,7 +68,7 @@ export function Chronicle({ game }: { game: Game }) {
           <VapeArt />
           <div>
             <h2>What VYBE was selling</h2>
-            <p className="vc-real">🌍 {VAPE.realName}</p>
+            <p className="real vc-real">🌍 {VAPE.realName}</p>
             <ul className="vc-facts">
               {VAPE.facts.map((f) => (
                 <li key={f.text}>

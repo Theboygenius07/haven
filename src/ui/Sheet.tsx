@@ -12,6 +12,7 @@ import { sfx } from './sound';
 import { SYMPTOMS } from '../game/clinic';
 import { REAL } from '../game/content';
 import { Army } from './Army';
+import { Icon } from './Icon';
 
 export function Sheet({ game, plot, onClose, onExamine, onCheckUp, onDrill }: { game: Game; plot: string; onClose: () => void; onExamine: (patientId: number) => void; onCheckUp: (citizenId: number) => void; onDrill: () => void }) {
   const s = useGame(game);
@@ -78,13 +79,12 @@ export function Sheet({ game, plot, onClose, onExamine, onCheckUp, onDrill }: { 
   return (
     <div className="sheet" role="dialog" aria-label={k.name}>
       <div className="sheet-h">
-        <span className="sheet-icon"><BIcon kind={b?.kind ?? p.kind} size={72} /></span>
-        <h2>
-          {k.name}
-          {b && b.kind !== 'well' && b.kind !== 'stall' && <small> · Level {b.level}</small>}
-        </h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Close">
-          ✕
+        <span className="sheet-icon"><BIcon kind={b?.kind ?? p.kind} size={64} /></span>
+        <div className="panel-title">
+          <h2>{k.name}</h2>
+          {b && b.kind !== 'well' && b.kind !== 'stall' && <div className="sheet-sub">Level {b.level}</div>}        </div>
+        <button className="icon-btn small" onClick={onClose} aria-label="Close">
+          <Icon name="close" />
         </button>
       </div>
       {body}

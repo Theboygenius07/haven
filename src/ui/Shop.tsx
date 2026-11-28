@@ -10,6 +10,7 @@ import { Coin } from './Coin';
 import { sfx } from './sound';
 import { useGame } from './useGame';
 import { Army } from './Army';
+import { Icon } from './Icon';
 
 const BUILDABLE: Kind[] = ['house', 'farm', 'market', 'tower', 'barracks', 'healer', 'field'];
 type Tab = 'build' | 'army' | 'power' | 'healer';
@@ -23,12 +24,12 @@ export function Shop({ game, onClose, onBuilt }: { game: Game; onClose: () => vo
     <div className="modal-wrap">
       <div className="shop" role="dialog" aria-label="Shop">
         <div className="shop-h">
-          <h2>🛒 Shop</h2>
-          <div className="pill coins small-pill">
+          <h2>Shop</h2>
+          <div className="pill coins small-pill" aria-label={`${Math.floor(s.coins)} coins`}>
             <Coin /> <b>{Math.floor(s.coins)}</b>
           </div>
           <button className="icon-btn small" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <div className="tabs" role="tablist">
