@@ -745,3 +745,7 @@ p { margin: 0; }
   display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: var(--s1); border-radius: 50%;
   background: var(--primary); color: var(--surface); font-family: var(--display); font-size: var(--t-sm); vertical-align: 0.05em;
 }
+
+/* A quiet text button, for secondary choices like starting over. */
+.link-btn { justify-self: center; min-height: var(--tap); padding: 0 var(--s3); border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--t-sm); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn:hover { color: var(--ink); }

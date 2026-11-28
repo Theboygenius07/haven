@@ -570,30 +570,41 @@ export class Game {
     this.nextSeason();
   }
 
-  // ---------- saving (Kingdom mode only; stays on this device) ----------
-  static SAVE_KEY = 'haven.kingdom.v1';
+  // ---------- saving (stays on this device) ----------
+  // Each mode keeps its own save, so a reload carries on where you were.
+  // A finished season's save is cleared; a kingdom's carries on.
+  static saveKey = (mode: Mode) => `haven.${mode}.v1`;
   save() {
-    if (this.state.mode !== 'kingdom') return;
+    const s = this.state;
+    if (s.phase === 'title') return;
     try {
-      localStorage.setItem(Game.SAVE_KEY, JSON.stringify(this.state));
+      if (s.mode === 'season' && s.phase === 'end') localStorage.removeItem(Game.saveKey('season'));
+      else localStorage.setItem(Game.saveKey(s.mode), JSON.stringify(s));
     } catch {
       /* storage can be full or blocked; the game still works */
     }
   }
-  static hasSave(): boolean {
+  static hasSave(mode: Mode): boolean {
     try {
-      return !!localStorage.getItem(Game.SAVE_KEY);
+      return !!localStorage.getItem(Game.saveKey(mode));
     } catch {
       return false;
     }
   }
-  load(): boolean {
+  static clearSaves() {
     try {
-      const raw = localStorage.getItem(Game.SAVE_KEY);
+      for (const m of ['season', 'kingdom'] as Mode[]) localStorage.removeItem(Game.saveKey(m));
+    } catch {
+      /* nothing to clear */
+    }
+  }
+  load(mode: Mode): boolean {
+    try {
+      const raw = localStorage.getItem(Game.saveKey(mode));
       if (!raw) return false;
       const loaded = JSON.parse(raw) as State;
-      this.state = { ...newState('kingdom'), ...loaded, paused: false, steward: null };
-      if (this.state.phase === 'title') this.state.phase = 'play';
+      this.state = { ...newState(mode), ...loaded, mode, paused: false, steward: null };
+      if (this.state.phase === 'title') this.state.phase = mode === 'kingdom' ? 'play' : 'build';
       this.lastSampleH = -1;
       this.changed();
       return true;

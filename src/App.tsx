@@ -148,6 +148,19 @@ export default function App() {
   }, []);
   useEffect(() => setAutoSpeak(readAloud), [readAloud]);
 
+  // Save every few seconds and when the page is hidden or closed, so a reload carries on.
+  useEffect(() => {
+    const save = () => game.save();
+    const id = window.setInterval(save, 3000);
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', save);
+    };
+  }, []);
+
   // Music: calm by day, drums when the Cloud Legion attacks.
   const inGame = s.phase === 'build' || s.phase === 'play' || s.phase === 'offer';
   const battling = !!s.battle;

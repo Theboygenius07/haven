@@ -347,3 +347,28 @@ describe('more barracks as the kingdom grows', () => {
   });
 });
 
+describe('saving', () => {
+  it('a season carries on after a reload, from any stage', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> }).localStorage = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => void store.set(k, v),
+      removeItem: (k) => void store.delete(k),
+    };
+    const g = new Game();
+    g.start('season');
+    g.build('farm1');
+    g.save();
+    expect(Game.hasSave('season')).toBe(true);
+    const again = new Game();
+    expect(again.load('season')).toBe(true);
+    expect(again.state.phase).toBe('build');
+    expect(again.state.buildings.farm1).toBeTruthy();
+    g.demoJump('end');
+    g.save();
+    expect(Game.hasSave('season')).toBe(false);
+    Game.clearSaves();
+    expect(Game.hasSave('kingdom')).toBe(false);
+  });
+});
+
